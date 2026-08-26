@@ -1,0 +1,5734 @@
+---
+title: "Association Indexes"
+output: html_notebook
+---
+
+Cohort 1
+```{r}
+l1out <- l1 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup1.3 <- function(df){
+  df$row <- 1:nrow(df)
+  
+  zone1 <- df %>% 
+    filter(trans=="1-1:1-1" | trans=="1-2:1-1")
+  d1 <- df %>%
+    filter(trans=="2-1:1-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="1-2:1-2" | trans=="2-1:2-1" | trans=="1-1:1-2" | trans=="2-2:2-1")
+  d2 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2")
+  t2 <- df %>%
+    filter(trans=="2-1:1-2" | trans=="1-2:2-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="2-2:2-2" | trans=="2-1:2-2" | trans=="8-1:8-1" | trans=="8-2:8-1" | trans=="3-1:3-1" | trans=="3-2:3-1")
+  d3 <- df %>%
+    filter(trans=="1-2:2-1" | trans=="9-1:8-2" | trans=="4-1:3-2")
+  t3 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2" | trans=="2-2:3-1" | trans=="8-1:3-1" | trans=="2-2:8-1" | trans=="3-1:8-1")
+  
+  zone4 <- df %>% 
+    filter(trans=="3-2:3-2" | trans=="4-1:4-1" | trans=="4-2:4-1" | trans=="3-1:3-2")
+  d4 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="2-2:3-1" | trans=="8-1:3-1")
+  t4 <- df %>%
+    filter(trans=="4-1:3-2" | trans=="3-2:4-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="4-2:4-2" | trans=="9-2:9-2" | trans=="4-1:4-2" | trans=="9-1:9-2")
+  d5 <- df %>%
+    filter(trans=="3-2:4-1" | trans=="8-2:9-1")
+  t5 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="4-2:9-2")
+  
+  zone6 <- df %>% 
+    filter(trans=="9-1:9-1" | trans=="8-2:8-2" | trans=="9-2:9-1" | trans=="8-1:8-2")
+  d6 <- df %>%
+    filter(trans=="2-2:8-1" | trans=="3-1:8-1" | trans=="4-2:9-2")
+  t6 <- df %>%
+    filter(trans=="9-1:8-2" | trans=="8-2:9-1")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c1.act <- zone.cagesetup1.3(l1out)
+
+c1.act$mouse <- as.character(c1.act$mouse)
+c1.act$zone <- as.character(c1.act$zone)
+
+#looking at this based on dominance 
+coh1all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 1)
+zonesanddom.coh1 <- left_join(c1.act,coh1all_ds_proc)
+
+head(zonesanddom.coh1)
+range(zonesanddom.coh1$ms)
+range(zonesanddom.coh1$zone)
+unique(zonesanddom.coh1$mouse)
+unique(zonesanddom.coh1$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh1.mouse1 <- zonesanddom.coh1 %>%
+  filter(mouse == 1) # this is the gamma
+zonesanddom.coh1.mouse3 <- zonesanddom.coh1 %>%
+  filter(mouse == 3) # this is the epsilon
+zonesanddom.coh1.mouse4 <- zonesanddom.coh1 %>%
+  filter(mouse == 4) # this is the delta
+zonesanddom.coh1.mouse6 <- zonesanddom.coh1 %>%
+  filter(mouse == 6) # this is the alpha
+zonesanddom.coh1.mouse7 <- zonesanddom.coh1 %>%
+  filter(mouse == 7) # this is the beta
+zonesanddom.coh1.mouse8 <- zonesanddom.coh1 %>%
+  filter(mouse == 8) # this is the zeta
+
+c1m <- zonesanddom.coh1.mouse1 %>% filter(ms > 39124718 & ms < 950400000)
+c1map <- data.frame(
+  start = c1m$ms,
+  id = c1m$mouse,
+  zone = c1m$zone)
+c1map$end <- lead(c1map$start)
+c1map$end[nrow(c1map)]<- max(zonesanddom.coh1.mouse1$ms)
+
+c1m2 <- zonesanddom.coh1.mouse3 %>% filter(ms > 39124718 & ms < 950400000)
+c1map2 <- data.frame(
+  start = c1m2$ms,
+  id = c1m2$mouse,
+  zone = c1m2$zone)
+c1map2$end <- lead(c1map2$start)
+c1map2$end[nrow(c1map2)]<- max(zonesanddom.coh1.mouse3$ms)
+
+c1m3 <- zonesanddom.coh1.mouse4 %>% filter(ms > 39124718 & ms < 950400000)
+c1map3 <- data.frame(
+  start = c1m3$ms,
+  id = c1m3$mouse,
+  zone = c1m3$zone)
+c1map3$end <- lead(c1map3$start)
+c1map3$end[nrow(c1map3)]<- max(zonesanddom.coh1.mouse4$ms)
+
+c1m4 <- zonesanddom.coh1.mouse6 %>% filter(ms > 39124718 & ms < 950400000)
+c1map4 <- data.frame(
+  start = c1m4$ms,
+  id = c1m4$mouse,
+  zone = c1m4$zone)
+c1map4$end <- lead(c1map4$start)
+c1map4$end[nrow(c1map4)]<- max(zonesanddom.coh1.mouse6$ms)
+
+c1m5 <- zonesanddom.coh1.mouse7 %>% filter(ms > 39124718 & ms < 950400000)
+c1map5 <- data.frame(
+  start = c1m5$ms,
+  id = c1m5$mouse,
+  zone = c1m5$zone)
+c1map5$end <- lead(c1map5$start)
+c1map5$end[nrow(c1map5)]<- max(zonesanddom.coh1.mouse7$ms)
+
+c1m6 <- zonesanddom.coh1.mouse8 %>% filter(ms > 39124718 & ms < 950400000)
+c1map6 <- data.frame(
+  start = c1m6$ms,
+  id = c1m6$mouse,
+  zone = c1m6$zone)
+c1map6$end <- lead(c1map6$start)
+c1map6$end[nrow(c1map6)]<- max(zonesanddom.coh1.mouse8$ms)
+
+
+head(c1map4) # alpha
+head(c1map5) # beta
+head(c1map) # gamma
+head(c1map3) # delta
+head(c1map2) # epsilon
+head(c1map6) # zeta
+
+# just keep zones.
+
+m1 <- c1map4 %>% filter(zone %in% 1:6)
+m2 <- c1map5 %>% filter(zone %in% 1:6)
+m3 <- c1map %>% filter(zone %in% 1:6)
+m4 <- c1map3 %>% filter(zone %in% 1:6)
+m5 <- c1map2 %>% filter(zone %in% 1:6)
+m6 <- c1map6 %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df1 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df1)
+
+# split into zones
+df1.sp <- split(df1, df1$zone)
+df1.sp
+
+# just doing for one zone
+z1 <- df1.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+z1.overlaps_coh1 <- z1.overlaps
+#save(z1.overlaps_coh1, file = "z1.overlaps_coh1.RData")
+
+z2 <- df1.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+z2.overlaps_coh1 <- z2.overlaps
+#save(z2.overlaps_coh1, file = "z2.overlaps_coh1.RData")
+
+z3 <- df1.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+z3.overlaps_coh1 <- z3.overlaps
+#save(z3.overlaps_coh1, file = "z3.overlaps_coh1.RData")
+
+z4 <- df1.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+z4.overlaps_coh1 <- z4.overlaps
+#save(z4.overlaps_coh1, file = "z4.overlaps_coh1.RData")
+
+z5 <- df1.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5)
+z5.overlaps_coh1 <- z5.overlaps
+#save(z5.overlaps_coh1, file = "z5.overlaps_coh1.RData")
+
+z6 <- df1.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+z6.overlaps_coh1 <- z6.overlaps
+#save(z6.overlaps_coh1, file = "z6.overlaps_coh1.RData")
+
+## do for all zones
+results_coh1 <- lapply(df1.sp, find_all_overlaps)
+results_coh1
+#save(results_coh1, file = "results_coh1_assoc.RData")
+
+# add zone
+results_coh1 <- map2(results_coh1, seq_along(results_coh1), ~ mutate(.x, zone = .y))
+
+outdf_coh1 <- data.table::rbindlist(results_coh1)
+outdf_coh1
+
+df1.sp <- bind_rows(df1.sp, .id = "zone2")
+
+df1.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh1
+
+totaltime_coh1
+
+
+outdf_coh1 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh1
+
+timedf_coh1$id1.t <-  totaltime_coh1$total[match(timedf_coh1$id1, totaltime_coh1$id)]
+timedf_coh1$id2.t <-  totaltime_coh1$total[match(timedf_coh1$id2, totaltime_coh1$id)]
+
+timedf_coh1_info <- timedf_coh1 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 1,]$mouse)
+
+timedf_coh1_fix <- data.frame(timedf_coh1_info)
+
+df <- data.frame(timedf_coh1_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort1 <- data.frame(cbind(assoc,rankpair))
+associationcohort1$assoc <- as.numeric(associationcohort1$assoc)
+associationcohort1$cohort <- 1
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+m.dat$assoc_prop <- as.numeric(format(round(m.dat$association_proportion, 2), nsmall = 2))
+
+#plot
+p1<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("6" = "Alpha", "7" = "Beta",
+                                                                "1" = "Gamma", "4" = "Delta",
+                                                                "3" = "Zeta", "8" = "Epsilon")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("6" = "Alpha", "7" = "Beta",
+                                              "1" = "Gamma", "4" = "Delta",
+                                              "3" = "Zeta", "8" = "Epsilon")) +
+  xlab("Cohort 1") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+```
+
+Cohort 2
+```{r}
+l2out <- l2 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup2.3 <- function(df){
+  df$row <- 1:nrow(df)
+
+  zone1 <- df %>% 
+    filter(trans=="19-1:19-1" | trans=="19-2:19-1")
+  d1 <- df %>%
+    filter(trans=="18-1:19-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="19-2:19-2" | trans=="18-1:18-1" | trans=="19-1:19-2" | trans=="18-2:18-1")
+  d2 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2")
+  t2 <- df %>%
+    filter(trans=="18-1:19-2" | trans=="19-2:18-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="18-2:18-2" | trans=="17-1:17-1" | trans=="21-2:21-2" | trans=="18-1:18-2" | trans=="17-2:17-1" | trans=="21-1:21-2")
+  d3 <- df %>%
+    filter(trans=="19-2:18-1" | trans=="16-1:17-2" | trans=="20-2:21-1")
+  t3 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2" | trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="18-2:21-2" | trans=="17-1:21-2")
+  
+  zone4 <- df %>% 
+    filter(trans=="17-2:17-2" | trans=="16-1:16-1" | trans=="16-2:16-1" | trans=="17-1:17-2")
+  d4 <- df %>%
+    filter(trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="20-1:16-2")
+  t4 <- df %>%
+    filter(trans=="16-1:17-2" | trans=="17-2:16-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="16-2:16-2" | trans=="20-1:20-1" | trans=="16-1:16-2" | trans=="20-2:20-1")
+  d5 <- df %>%
+    filter(trans=="17-2:16-1" | trans=="21-1:20-2")
+  t5 <- df %>%
+    filter(trans=="20-1:16-2" | trans=="16-2:20-1")
+  
+  zone6 <- df %>% 
+    filter(trans=="20-2:20-2" | trans=="21-1:21-1" | trans=="20-1:20-2" | trans=="21-2:21-1")
+  d6 <- df %>%
+    filter(trans=="18-2:21-2" | trans=="17-1:21-2" | trans=="16-2:20-1")
+  t6 <- df %>%
+    filter(trans=="20-2:21-1" | trans=="21-1:20-2")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c2.act <- zone.cagesetup2.3(l2out)
+
+
+c2.act$mouse <- as.character(c2.act$mouse)
+c2.act$zone <- as.character(c2.act$zone)
+
+#looking at this based on dominance 
+coh2all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 2)
+zonesanddom.coh2 <- left_join(c2.act,coh2all_ds_proc)
+
+head(zonesanddom.coh2)
+range(zonesanddom.coh2$ms)
+range(zonesanddom.coh2$zone)
+unique(zonesanddom.coh2$mouse)
+unique(zonesanddom.coh2$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh2.mouse1 <- zonesanddom.coh2 %>%
+  filter(mouse == 1) # this is the zeta
+zonesanddom.coh2.mouse3 <- zonesanddom.coh2 %>%
+  filter(mouse == 3) # this is the gamma
+zonesanddom.coh2.mouse4 <- zonesanddom.coh2 %>%
+  filter(mouse == 4) # this is the delta
+zonesanddom.coh2.mouse6 <- zonesanddom.coh2 %>%
+  filter(mouse == 6) # this is the epsilon
+zonesanddom.coh2.mouse7 <- zonesanddom.coh2 %>%
+  filter(mouse == 7) # this is the beta
+zonesanddom.coh2.mouse8 <- zonesanddom.coh2 %>%
+  filter(mouse == 8) # this is the alpha
+
+c2m1 <- zonesanddom.coh2.mouse1 %>% filter(ms > 39156864 & ms < 950400000)
+c2m1ap <- data.frame(
+  start = c2m1$ms,
+  id = c2m1$mouse,
+  zone = c2m1$zone)
+c2m1ap$end <- lead(c2m1ap$start)
+c2m1ap$end[nrow(c2m1ap)]<- max(zonesanddom.coh2.mouse1$ms)
+
+c2m3 <- zonesanddom.coh2.mouse3 %>% filter(ms > 39156864 & ms < 950400000)
+c2m3ap <- data.frame(
+  start = c2m3$ms,
+  id = c2m3$mouse,
+  zone = c2m3$zone)
+c2m3ap$end <- lead(c2m3ap$start)
+c2m3ap$end[nrow(c2m3ap)]<- max(zonesanddom.coh2.mouse3$ms)
+
+c2m4 <- zonesanddom.coh2.mouse4 %>% filter(ms > 39156864 & ms < 950400000)
+c2m4ap <- data.frame(
+  start = c2m4$ms,
+  id = c2m4$mouse,
+  zone = c2m4$zone)
+c2m4ap$end <- lead(c2m4ap$start)
+c2m4ap$end[nrow(c2m4ap)]<- max(zonesanddom.coh2.mouse4$ms)
+
+c2m6 <- zonesanddom.coh2.mouse6 %>% filter(ms > 39156864 & ms < 950400000)
+c2m6ap <- data.frame(
+  start = c2m6$ms,
+  id = c2m6$mouse,
+  zone = c2m6$zone)
+c2m6ap$end <- lead(c2m6ap$start)
+c2m6ap$end[nrow(c2m6ap)]<- max(zonesanddom.coh2.mouse6$ms)
+
+c2m7 <- zonesanddom.coh2.mouse7 %>% filter(ms > 39156864 & ms < 950400000)
+c2m7ap <- data.frame(
+  start = c2m7$ms,
+  id = c2m7$mouse,
+  zone = c2m7$zone)
+c2m7ap$end <- lead(c2m7ap$start)
+c2m7ap$end[nrow(c2m7ap)]<- max(zonesanddom.coh2.mouse7$ms)
+
+
+c2m8 <- zonesanddom.coh2.mouse8 %>% filter(ms > 39156864 & ms < 950400000)
+c2m8ap <- data.frame(
+  start = c2m8$ms,
+  id = c2m8$mouse,
+  zone = c2m8$zone)
+c2m8ap$end <- lead(c2m8ap$start)
+c2m8ap$end[nrow(c2m8ap)]<- max(zonesanddom.coh2.mouse8$ms)
+
+
+head(c2m8ap) # alpha
+head(c2m7ap) # beta
+head(c2m3ap) # gamma
+head(c2m4ap) # delta
+head(c2m6ap) # epsilon
+head(c2m1ap) # zeta
+
+# just keep zones.
+
+m1 <- c2m8ap %>% filter(zone %in% 1:6)
+m2 <- c2m7ap %>% filter(zone %in% 1:6)
+m3 <- c2m3ap %>% filter(zone %in% 1:6)
+m4 <- c2m4ap %>% filter(zone %in% 1:6)
+m5 <- c2m6ap %>% filter(zone %in% 1:6)
+m6 <- c2m1ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df2 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df2)
+
+# split into zones
+df2.sp <- split(df2, df2$zone)
+df2.sp
+
+# just doing for one zone
+z1 <- df2.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+
+z2 <- df2.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+
+z3 <- df2.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+
+z4 <- df2.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+
+z5 <- df2.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5) #no overlaps in this zone?? do we think this is believable or an error somewhere... 
+
+z6 <- df2.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh2 <- lapply(df2.sp, find_all_overlaps) #LEFT OFF HERE
+results_coh2
+save(results_coh2, file = "results_coh2_assoc.RData")
+
+# add zone
+results_coh2 <- map2(results_coh2, seq_along(results_coh2), ~ mutate(.x, zone = .y))
+
+outdf_coh2 <- data.table::rbindlist(results_coh2)
+outdf_coh2
+
+df2.sp <- bind_rows(df2.sp, .id = "zone2")
+
+df2.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh2
+
+totaltime_coh2
+
+
+outdf_coh2 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh2
+
+timedf_coh2$id1.t <-  totaltime_coh2$total[match(timedf_coh2$id1, totaltime_coh2$id)]
+timedf_coh2$id2.t <-  totaltime_coh2$total[match(timedf_coh2$id2, totaltime_coh2$id)]
+
+timedf_coh2_info <- timedf_coh2 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 2,]$mouse)
+
+timedf_coh2_fix <- data.frame(timedf_coh2_info)
+
+df <- data.frame(timedf_coh2_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort2 <- data.frame(cbind(assoc,rankpair))
+associationcohort2$assoc <- as.numeric(associationcohort2$assoc)
+associationcohort2$cohort <- 2
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p2<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("8" = "Alpha", "7" = "Beta",
+                                                                "3" = "Delta", "4" = "Gamma",
+                                                                "6" = "Epsilon", "1" = "Zeta")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("8" = "Alpha", "7" = "Beta",
+                                                                "3" = "Delta", "4" = "Gamma",
+                                                                "6" = "Epsilon", "1" = "Zeta")) +
+  xlab("Cohort 2") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+
+```
+
+Cohort 3
+```{r}
+l3out <- l3 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup1.3 <- function(df){
+  df$row <- 1:nrow(df)
+  
+  zone1 <- df %>% 
+    filter(trans=="1-1:1-1" | trans=="1-2:1-1")
+  d1 <- df %>%
+    filter(trans=="2-1:1-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="1-2:1-2" | trans=="2-1:2-1" | trans=="1-1:1-2" | trans=="2-2:2-1")
+  d2 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2")
+  t2 <- df %>%
+    filter(trans=="2-1:1-2" | trans=="1-2:2-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="2-2:2-2" | trans=="2-1:2-2" | trans=="8-1:8-1" | trans=="8-2:8-1" | trans=="3-1:3-1" | trans=="3-2:3-1")
+  d3 <- df %>%
+    filter(trans=="1-2:2-1" | trans=="9-1:8-2" | trans=="4-1:3-2")
+  t3 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2" | trans=="2-2:3-1" | trans=="8-1:3-1" | trans=="2-2:8-1" | trans=="3-1:8-1")
+  
+  zone4 <- df %>% 
+    filter(trans=="3-2:3-2" | trans=="4-1:4-1" | trans=="4-2:4-1" | trans=="3-1:3-2")
+  d4 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="2-2:3-1" | trans=="8-1:3-1")
+  t4 <- df %>%
+    filter(trans=="4-1:3-2" | trans=="3-2:4-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="4-2:4-2" | trans=="9-2:9-2" | trans=="4-1:4-2" | trans=="9-1:9-2")
+  d5 <- df %>%
+    filter(trans=="3-2:4-1" | trans=="8-2:9-1")
+  t5 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="4-2:9-2")
+  
+  zone6 <- df %>% 
+    filter(trans=="9-1:9-1" | trans=="8-2:8-2" | trans=="9-2:9-1" | trans=="8-1:8-2")
+  d6 <- df %>%
+    filter(trans=="2-2:8-1" | trans=="3-1:8-1" | trans=="4-2:9-2")
+  t6 <- df %>%
+    filter(trans=="9-1:8-2" | trans=="8-2:9-1")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c3.act <- zone.cagesetup1.3(l3out)
+
+c3.act$mouse <- as.character(c3.act$mouse)
+c3.act$zone <- as.character(c3.act$zone)
+
+#looking at this based on dominance 
+coh3all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 3)
+zonesanddom.coh3 <- left_join(c3.act,coh3all_ds_proc)
+
+head(zonesanddom.coh3)
+range(zonesanddom.coh3$ms)
+range(zonesanddom.coh3$zone)
+unique(zonesanddom.coh3$mouse)
+unique(zonesanddom.coh3$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh3.mouse2 <- zonesanddom.coh3 %>%
+  filter(mouse == 2) # this is the delta
+zonesanddom.coh3.mouse3 <- zonesanddom.coh3 %>%
+  filter(mouse == 3) # this is the zeta
+zonesanddom.coh3.mouse4 <- zonesanddom.coh3 %>%
+  filter(mouse == 4) # this is the beta
+zonesanddom.coh3.mouse5 <- zonesanddom.coh3 %>%
+  filter(mouse == 5) # this is the gamma
+zonesanddom.coh3.mouse6 <- zonesanddom.coh3 %>%
+  filter(mouse == 6) # this is the epsilon
+zonesanddom.coh3.mouse7 <- zonesanddom.coh3 %>%
+  filter(mouse == 7) # this is the alpha
+
+c3m2 <- zonesanddom.coh3.mouse2 %>% filter(ms > 39210644 & ms < 950400000)
+c3m2ap <- data.frame(
+  start = c3m2$ms,
+  id = c3m2$mouse,
+  zone = c3m2$zone)
+c3m2ap$end <- lead(c3m2ap$start)
+c3m2ap$end[nrow(c3m2ap)]<- max(zonesanddom.coh3.mouse2$ms)
+
+c3m3 <- zonesanddom.coh3.mouse3 %>% filter(ms > 39210644 & ms < 950400000)
+c3m3ap <- data.frame(
+  start = c3m3$ms,
+  id = c3m3$mouse,
+  zone = c3m3$zone)
+c3m3ap$end <- lead(c3m3ap$start)
+c3m3ap$end[nrow(c3m3ap)]<- max(zonesanddom.coh3.mouse3$ms)
+
+c3m4 <- zonesanddom.coh3.mouse4 %>% filter(ms > 39210644 & ms < 950400000)
+c3m4ap <- data.frame(
+  start = c3m4$ms,
+  id = c3m4$mouse,
+  zone = c3m4$zone)
+c3m4ap$end <- lead(c3m4ap$start)
+c3m4ap$end[nrow(c3m4ap)]<- max(zonesanddom.coh3.mouse4$ms)
+
+c3m5 <- zonesanddom.coh3.mouse5 %>% filter(ms > 39210644 & ms < 950400000)
+c3m5ap <- data.frame(
+  start = c3m5$ms,
+  id = c3m5$mouse,
+  zone = c3m5$zone)
+c3m5ap$end <- lead(c3m5ap$start)
+c3m5ap$end[nrow(c3m5ap)]<- max(zonesanddom.coh3.mouse5$ms)
+
+c3m6 <- zonesanddom.coh3.mouse6 %>% filter(ms > 39210644 & ms < 950400000)
+c3m6ap <- data.frame(
+  start = c3m6$ms,
+  id = c3m6$mouse,
+  zone = c3m6$zone)
+c3m6ap$end <- lead(c3m6ap$start)
+c3m6ap$end[nrow(c3m6ap)]<- max(zonesanddom.coh3.mouse6$ms)
+
+c3m7 <- zonesanddom.coh3.mouse7 %>% filter(ms > 39210644 & ms < 950400000)
+c3m7ap <- data.frame(
+  start = c3m7$ms,
+  id = c3m7$mouse,
+  zone = c3m7$zone)
+c3m7ap$end <- lead(c3m7ap$start)
+c3m7ap$end[nrow(c3m7ap)]<- max(zonesanddom.coh3.mouse7$ms)
+
+head(c3m7ap) # alpha
+head(c3m4ap) # beta
+head(c3m5ap) # gamma
+head(c3m2ap) # delta
+head(c3m6ap) # epsilon
+head(c3m3ap) # zeta
+
+# just keep zones.
+
+m1 <- c3m7ap %>% filter(zone %in% 1:6)
+m2 <- c3m4ap %>% filter(zone %in% 1:6)
+m3 <- c3m5ap %>% filter(zone %in% 1:6)
+m4 <- c3m2ap %>% filter(zone %in% 1:6)
+m5 <- c3m6ap %>% filter(zone %in% 1:6)
+m6 <- c3m3ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df3 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df3)
+
+# split into zones
+df3.sp <- split(df3, df3$zone)
+df3.sp
+
+# just doing for one zone
+z1 <- df3.sp[[1]] %>% as.data.frame()
+z1.overlaps.cagesetup1 <- find_all_overlaps(z1)
+
+z2 <- df3.sp[[2]] %>% as.data.frame()
+z2.overlaps.cagesetup1 <- find_all_overlaps(z2)
+
+z3 <- df3.sp[[3]] %>% as.data.frame()
+z3.overlaps.cagesetup1 <- find_all_overlaps(z3)
+
+z4 <- df3.sp[[4]] %>% as.data.frame()
+z4.overlaps.cagesetup1 <- find_all_overlaps(z4)
+
+z5 <- df3.sp[[5]] %>% as.data.frame()
+z5.overlaps.cagesetup1 <- find_all_overlaps(z5)
+
+z6 <- df3.sp[[6]] %>% as.data.frame()
+z6.overlaps.cagesetup1 <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh3 <- lapply(df3.sp, find_all_overlaps)
+results_coh3
+save(results_coh3, file = "results_coh3_assoc.RData")
+
+# add zone
+results_coh3 <- map2(results_coh3, seq_along(results_coh3), ~ mutate(.x, zone = .y))
+
+outdf_coh3 <- data.table::rbindlist(results_coh3)
+outdf_coh3
+
+df3.sp <- bind_rows(df3.sp, .id = "zone2")
+
+df3.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh3
+
+totaltime_coh3
+
+
+outdf_coh3 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh3
+
+timedf_coh3$id1.t <-  totaltime_coh3$total[match(timedf_coh3$id1, totaltime_coh3$id)]
+timedf_coh3$id2.t <-  totaltime_coh3$total[match(timedf_coh3$id2, totaltime_coh3$id)]
+
+timedf_coh3_info <- timedf_coh3 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 3,]$mouse)
+
+timedf_coh3_fix <- data.frame(timedf_coh3_info)
+
+df <- data.frame(timedf_coh3_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort3 <- data.frame(cbind(assoc,rankpair))
+associationcohort3$assoc <- as.numeric(associationcohort3$assoc)
+associationcohort3$cohort <- 3
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p3<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("7" = "Alpha", "4" = "Beta",
+                                                                "5" = "Gamma", "2" = "Zeta",
+                                                                "6" = "Delta", "3" = "Epsilon")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("7" = "Alpha", "4" = "Beta",
+                                                                "5" = "Gamma", "2" = "Zeta",
+                                                                "6" = "Delta", "3" = "Epsilon")) +
+  xlab("Cohort 3") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+```
+
+Cohort 4
+```{r}
+l4out <- l4 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup2.3 <- function(df){
+  df$row <- 1:nrow(df)
+
+  zone1 <- df %>% 
+    filter(trans=="19-1:19-1" | trans=="19-2:19-1")
+  d1 <- df %>%
+    filter(trans=="18-1:19-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="19-2:19-2" | trans=="18-1:18-1" | trans=="19-1:19-2" | trans=="18-2:18-1")
+  d2 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2")
+  t2 <- df %>%
+    filter(trans=="18-1:19-2" | trans=="19-2:18-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="18-2:18-2" | trans=="17-1:17-1" | trans=="21-2:21-2" | trans=="18-1:18-2" | trans=="17-2:17-1" | trans=="21-1:21-2")
+  d3 <- df %>%
+    filter(trans=="19-2:18-1" | trans=="16-1:17-2" | trans=="20-2:21-1")
+  t3 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2" | trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="18-2:21-2" | trans=="17-1:21-2")
+  
+  zone4 <- df %>% 
+    filter(trans=="17-2:17-2" | trans=="16-1:16-1" | trans=="16-2:16-1" | trans=="17-1:17-2")
+  d4 <- df %>%
+    filter(trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="20-1:16-2")
+  t4 <- df %>%
+    filter(trans=="16-1:17-2" | trans=="17-2:16-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="16-2:16-2" | trans=="20-1:20-1" | trans=="16-1:16-2" | trans=="20-2:20-1")
+  d5 <- df %>%
+    filter(trans=="17-2:16-1" | trans=="21-1:20-2")
+  t5 <- df %>%
+    filter(trans=="20-1:16-2" | trans=="16-2:20-1")
+  
+  zone6 <- df %>% 
+    filter(trans=="20-2:20-2" | trans=="21-1:21-1" | trans=="20-1:20-2" | trans=="21-2:21-1")
+  d6 <- df %>%
+    filter(trans=="18-2:21-2" | trans=="17-1:21-2" | trans=="16-2:20-1")
+  t6 <- df %>%
+    filter(trans=="20-2:21-1" | trans=="21-1:20-2")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c4.act <- zone.cagesetup2.3(l4out)
+
+
+c4.act$mouse <- as.character(c4.act$mouse)
+c4.act$zone <- as.character(c4.act$zone)
+
+#looking at this based on dominance 
+coh4all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 4)
+zonesanddom.coh4 <- left_join(c4.act,coh4all_ds_proc)
+
+head(zonesanddom.coh4)
+range(zonesanddom.coh4$ms)
+range(zonesanddom.coh4$zone)
+unique(zonesanddom.coh4$mouse)
+unique(zonesanddom.coh4$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh4.mouse2 <- zonesanddom.coh4 %>%
+  filter(mouse == 2) # this is the zeta
+zonesanddom.coh4.mouse3 <- zonesanddom.coh4 %>%
+  filter(mouse == 3) # this is the gamma
+zonesanddom.coh4.mouse4 <- zonesanddom.coh4 %>%
+  filter(mouse == 4) # this is the epsilon
+zonesanddom.coh4.mouse5 <- zonesanddom.coh4 %>%
+  filter(mouse == 5) # this is the beta
+zonesanddom.coh4.mouse6 <- zonesanddom.coh4 %>%
+  filter(mouse == 6) # this is the delta
+zonesanddom.coh4.mouse7 <- zonesanddom.coh4 %>%
+  filter(mouse == 7) # this is the alpha
+
+c4m2 <- zonesanddom.coh4.mouse2 %>% filter(ms > 39230747 & ms < 950400000)
+c4m2ap <- data.frame(
+  start = c4m2$ms,
+  id = c4m2$mouse,
+  zone = c4m2$zone)
+c4m2ap$end <- lead(c4m2ap$start)
+c4m2ap$end[nrow(c4m2ap)]<- max(zonesanddom.coh4.mouse2$ms)
+
+c4m3 <- zonesanddom.coh4.mouse3 %>% filter(ms > 39230747 & ms < 950400000)
+c4m3ap <- data.frame(
+  start = c4m3$ms,
+  id = c4m3$mouse,
+  zone = c4m3$zone)
+c4m3ap$end <- lead(c4m3ap$start)
+c4m3ap$end[nrow(c4m3ap)]<- max(zonesanddom.coh4.mouse3$ms)
+
+c4m4 <- zonesanddom.coh4.mouse4 %>% filter(ms > 39230747 & ms < 950400000)
+c4m4ap <- data.frame(
+  start = c4m4$ms,
+  id = c4m4$mouse,
+  zone = c4m4$zone)
+c4m4ap$end <- lead(c4m4ap$start)
+c4m4ap$end[nrow(c4m4ap)]<- max(zonesanddom.coh4.mouse4$ms)
+
+c4m5 <- zonesanddom.coh4.mouse5 %>% filter(ms > 39230747 & ms < 950400000)
+c4m5ap <- data.frame(
+  start = c4m5$ms,
+  id = c4m5$mouse,
+  zone = c4m5$zone)
+c4m5ap$end <- lead(c4m5ap$start)
+c4m5ap$end[nrow(c4m5ap)]<- max(zonesanddom.coh4.mouse5$ms)
+
+c4m6 <- zonesanddom.coh4.mouse6 %>% filter(ms > 39230747 & ms < 950400000)
+c4m6ap <- data.frame(
+  start = c4m6$ms,
+  id = c4m6$mouse,
+  zone = c4m6$zone)
+c4m6ap$end <- lead(c4m6ap$start)
+c4m6ap$end[nrow(c4m6ap)]<- max(zonesanddom.coh4.mouse6$ms)
+
+c4m7 <- zonesanddom.coh4.mouse7 %>% filter(ms > 39230747 & ms < 950400000)
+c4m7ap <- data.frame(
+  start = c4m7$ms,
+  id = c4m7$mouse,
+  zone = c4m7$zone)
+c4m7ap$end <- lead(c4m7ap$start)
+c4m7ap$end[nrow(c4m7ap)]<- max(zonesanddom.coh4.mouse7$ms)
+
+head(c4m7ap) # alpha
+head(c4m5ap) # beta
+head(c4m3ap) # gamma
+head(c4m6ap) # delta
+head(c4m4ap) # epsilon
+head(c4m2ap) # zeta
+
+# just keep zones.
+
+m1 <- c4m7ap %>% filter(zone %in% 1:6)
+m2 <- c4m5ap %>% filter(zone %in% 1:6)
+m3 <- c4m3ap %>% filter(zone %in% 1:6)
+m4 <- c4m6ap %>% filter(zone %in% 1:6)
+m5 <- c4m4ap %>% filter(zone %in% 1:6)
+m6 <- c4m2ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df4 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df4)
+
+# split into zones
+df4.sp <- split(df4, df4$zone)
+df4.sp
+
+# just doing for one zone
+z1 <- df4.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+
+z2 <- df4.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+
+z3 <- df4.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+
+z4 <- df4.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+
+z5 <- df4.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5) #again no overlaps? I need to ask James about this
+
+z6 <- df4.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh4 <- lapply(df4.sp, find_all_overlaps)
+results_coh4
+save(results_coh4, file = "results_coh4_assoc.RData")
+
+# add zone
+results_coh4 <- map2(results_coh4, seq_along(results_coh4), ~ mutate(.x, zone = .y))
+
+outdf_coh4 <- data.table::rbindlist(results_coh4)
+outdf_coh4
+
+df4.sp <- bind_rows(df4.sp, .id = "zone2")
+
+df4.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh4
+
+totaltime_coh4
+
+
+outdf_coh4 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh4
+
+timedf_coh4$id1.t <-  totaltime_coh4$total[match(timedf_coh4$id1, totaltime_coh4$id)]
+timedf_coh4$id2.t <-  totaltime_coh4$total[match(timedf_coh4$id2, totaltime_coh4$id)]
+
+timedf_coh4_info <- timedf_coh4 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 4,]$mouse)
+
+timedf_coh4_fix <- data.frame(timedf_coh4_info)
+
+df <- data.frame(timedf_coh4_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort4 <- data.frame(cbind(assoc,rankpair))
+associationcohort4$assoc <- as.numeric(associationcohort4$assoc)
+associationcohort4$cohort <- 4
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p4<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("7" = "Alpha", "5" = "Gamma",
+                                                                "3" = "Beta", "6" = "Epsilon",
+                                                                "4" = "Zeta", "2" = "Delta")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("7" = "Alpha", "5" = "Gamma",
+                                                                "3" = "Beta", "6" = "Epsilon",
+                                                                "4" = "Zeta", "2" = "Delta")) +
+  xlab("Cohort 4") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+
+```
+
+Cohort 5
+```{r}
+l5out <- l5 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup1.3 <- function(df){
+  df$row <- 1:nrow(df)
+  
+  zone1 <- df %>% 
+    filter(trans=="1-1:1-1" | trans=="1-2:1-1")
+  d1 <- df %>%
+    filter(trans=="2-1:1-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="1-2:1-2" | trans=="2-1:2-1" | trans=="1-1:1-2" | trans=="2-2:2-1")
+  d2 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2")
+  t2 <- df %>%
+    filter(trans=="2-1:1-2" | trans=="1-2:2-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="2-2:2-2" | trans=="2-1:2-2" | trans=="8-1:8-1" | trans=="8-2:8-1" | trans=="3-1:3-1" | trans=="3-2:3-1")
+  d3 <- df %>%
+    filter(trans=="1-2:2-1" | trans=="9-1:8-2" | trans=="4-1:3-2")
+  t3 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2" | trans=="2-2:3-1" | trans=="8-1:3-1" | trans=="2-2:8-1" | trans=="3-1:8-1")
+  
+  zone4 <- df %>% 
+    filter(trans=="3-2:3-2" | trans=="4-1:4-1" | trans=="4-2:4-1" | trans=="3-1:3-2")
+  d4 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="2-2:3-1" | trans=="8-1:3-1")
+  t4 <- df %>%
+    filter(trans=="4-1:3-2" | trans=="3-2:4-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="4-2:4-2" | trans=="9-2:9-2" | trans=="4-1:4-2" | trans=="9-1:9-2")
+  d5 <- df %>%
+    filter(trans=="3-2:4-1" | trans=="8-2:9-1")
+  t5 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="4-2:9-2")
+  
+  zone6 <- df %>% 
+    filter(trans=="9-1:9-1" | trans=="8-2:8-2" | trans=="9-2:9-1" | trans=="8-1:8-2")
+  d6 <- df %>%
+    filter(trans=="2-2:8-1" | trans=="3-1:8-1" | trans=="4-2:9-2")
+  t6 <- df %>%
+    filter(trans=="9-1:8-2" | trans=="8-2:9-1")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c5.act <- zone.cagesetup1.3(l5out)
+
+c5.act$mouse <- as.character(c5.act$mouse)
+c5.act$zone <- as.character(c5.act$zone)
+
+#looking at this based on dominance 
+coh5all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 5)
+zonesanddom.coh5 <- left_join(c5.act,coh5all_ds_proc)
+
+head(zonesanddom.coh5)
+range(zonesanddom.coh5$ms)
+range(zonesanddom.coh5$zone)
+unique(zonesanddom.coh5$mouse)
+unique(zonesanddom.coh5$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh5.mouse1 <- zonesanddom.coh5 %>%
+  filter(mouse == 1) # this is the gamma
+zonesanddom.coh5.mouse4 <- zonesanddom.coh5 %>%
+  filter(mouse == 4) # this is the epsilon
+zonesanddom.coh5.mouse5 <- zonesanddom.coh5 %>%
+  filter(mouse == 5) # this is the beta
+zonesanddom.coh5.mouse6 <- zonesanddom.coh5 %>%
+  filter(mouse == 6) # this is the alpha
+zonesanddom.coh5.mouse7 <- zonesanddom.coh5 %>%
+  filter(mouse == 7) # this is the delta
+zonesanddom.coh5.mouse8 <- zonesanddom.coh5 %>%
+  filter(mouse == 8) # this is the zeta
+
+c5m1 <- zonesanddom.coh5.mouse1 %>% filter(ms > 35018038 & ms < 950400000)
+c5m1ap <- data.frame(
+  start = c5m1$ms,
+  id = c5m1$mouse,
+  zone = c5m1$zone)
+c5m1ap$end <- lead(c5m1ap$start)
+c5m1ap$end[nrow(c5m1ap)]<- max(zonesanddom.coh5.mouse1$ms)
+
+c5m4 <- zonesanddom.coh5.mouse4 %>% filter(ms > 35018038 & ms < 950400000)
+c5m4ap <- data.frame(
+  start = c5m4$ms,
+  id = c5m4$mouse,
+  zone = c5m4$zone)
+c5m4ap$end <- lead(c5m4ap$start)
+c5m4ap$end[nrow(c5m4ap)]<- max(zonesanddom.coh5.mouse4$ms)
+
+c5m5 <- zonesanddom.coh5.mouse5 %>% filter(ms > 35018038 & ms < 950400000)
+c5m5ap <- data.frame(
+  start = c5m5$ms,
+  id = c5m5$mouse,
+  zone = c5m5$zone)
+c5m5ap$end <- lead(c5m5ap$start)
+c5m5ap$end[nrow(c5m5ap)]<- max(zonesanddom.coh5.mouse5$ms)
+
+c5m6 <- zonesanddom.coh5.mouse6 %>% filter(ms > 35018038 & ms < 950400000)
+c5m6ap <- data.frame(
+  start = c5m6$ms,
+  id = c5m6$mouse,
+  zone = c5m6$zone)
+c5m6ap$end <- lead(c5m6ap$start)
+c5m6ap$end[nrow(c5m6ap)]<- max(zonesanddom.coh5.mouse6$ms)
+
+c5m7 <- zonesanddom.coh5.mouse7 %>% filter(ms > 35018038 & ms < 950400000)
+c5m7ap <- data.frame(
+  start = c5m7$ms,
+  id = c5m7$mouse,
+  zone = c5m7$zone)
+c5m7ap$end <- lead(c5m7ap$start)
+c5m7ap$end[nrow(c5m7ap)]<- max(zonesanddom.coh5.mouse7$ms)
+
+c5m8 <- zonesanddom.coh5.mouse8 %>% filter(ms > 35018038 & ms < 950400000)
+c5m8ap <- data.frame(
+  start = c5m8$ms,
+  id = c5m8$mouse,
+  zone = c5m8$zone)
+c5m8ap$end <- lead(c5m8ap$start)
+c5m8ap$end[nrow(c5m8ap)]<- max(zonesanddom.coh5.mouse8$ms)
+
+head(c5m6ap) # alpha
+head(c5m5ap) # beta
+head(c5m1ap) # gamma
+head(c5m7ap) # delta
+head(c5m4ap) # epsilon
+head(c5m8ap) # zeta
+
+# just keep zones.
+
+m1 <- c5m6ap %>% filter(zone %in% 1:6)
+m2 <- c5m5ap %>% filter(zone %in% 1:6)
+m3 <- c5m1ap %>% filter(zone %in% 1:6)
+m4 <- c5m7ap %>% filter(zone %in% 1:6)
+m5 <- c5m4ap %>% filter(zone %in% 1:6)
+m6 <- c5m8ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df5 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df5)
+
+# split into zones
+df5.sp <- split(df5, df5$zone)
+df5.sp
+
+# just doing for one zone
+z1 <- df5.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+
+z2 <- df5.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+
+z3 <- df5.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+
+z4 <- df5.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+
+z5 <- df5.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5)
+
+z6 <- df5.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh5 <- lapply(df5.sp, find_all_overlaps)
+results_coh5
+save(results_coh5, file = "results_coh5_assoc.RData")
+
+# add zone
+results_coh5 <- map2(results_coh5, seq_along(results_coh5), ~ mutate(.x, zone = .y))
+
+outdf_coh5 <- data.table::rbindlist(results_coh5)
+outdf_coh5
+
+df5.sp <- bind_rows(df5.sp, .id = "zone2")
+
+df5.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh5
+
+totaltime_coh5
+
+
+outdf_coh5 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh5
+
+timedf_coh5$id1.t <-  totaltime_coh5$total[match(timedf_coh5$id1, totaltime_coh5$id)]
+timedf_coh5$id2.t <-  totaltime_coh5$total[match(timedf_coh5$id2, totaltime_coh5$id)]
+
+timedf_coh5_info <- timedf_coh5 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 5,]$mouse)
+
+timedf_coh5_fix <- data.frame(timedf_coh5_info)
+
+df <- data.frame(timedf_coh5_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort5 <- data.frame(cbind(assoc,rankpair))
+associationcohort5$assoc <- as.numeric(associationcohort5$assoc)
+associationcohort5$cohort <- 5
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p5<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("6" = "Alpha", "5" = "Beta",
+                                                                "1" = "Gamma", "7" = "Delta",
+                                                                "4" = "Epsilon", "8" = "Zeta")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("6" = "Alpha", "5" = "Beta",
+                                                                "1" = "Gamma", "7" = "Delta",
+                                                                "4" = "Epsilon", "8" = "Zeta")) +
+  xlab("Cohort 5") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+  
+```
+
+Cohort 7
+```{r}
+l7out <- l7 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup1.3 <- function(df){
+  df$row <- 1:nrow(df)
+  
+  zone1 <- df %>% 
+    filter(trans=="1-1:1-1" | trans=="1-2:1-1")
+  d1 <- df %>%
+    filter(trans=="2-1:1-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="1-2:1-2" | trans=="2-1:2-1" | trans=="1-1:1-2" | trans=="2-2:2-1")
+  d2 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2")
+  t2 <- df %>%
+    filter(trans=="2-1:1-2" | trans=="1-2:2-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="2-2:2-2" | trans=="2-1:2-2" | trans=="8-1:8-1" | trans=="8-2:8-1" | trans=="3-1:3-1" | trans=="3-2:3-1")
+  d3 <- df %>%
+    filter(trans=="1-2:2-1" | trans=="9-1:8-2" | trans=="4-1:3-2")
+  t3 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2" | trans=="2-2:3-1" | trans=="8-1:3-1" | trans=="2-2:8-1" | trans=="3-1:8-1")
+  
+  zone4 <- df %>% 
+    filter(trans=="3-2:3-2" | trans=="4-1:4-1" | trans=="4-2:4-1" | trans=="3-1:3-2")
+  d4 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="2-2:3-1" | trans=="8-1:3-1")
+  t4 <- df %>%
+    filter(trans=="4-1:3-2" | trans=="3-2:4-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="4-2:4-2" | trans=="9-2:9-2" | trans=="4-1:4-2" | trans=="9-1:9-2")
+  d5 <- df %>%
+    filter(trans=="3-2:4-1" | trans=="8-2:9-1")
+  t5 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="4-2:9-2")
+  
+  zone6 <- df %>% 
+    filter(trans=="9-1:9-1" | trans=="8-2:8-2" | trans=="9-2:9-1" | trans=="8-1:8-2")
+  d6 <- df %>%
+    filter(trans=="2-2:8-1" | trans=="3-1:8-1" | trans=="4-2:9-2")
+  t6 <- df %>%
+    filter(trans=="9-1:8-2" | trans=="8-2:9-1")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c7.act <- zone.cagesetup1.3(l7out)
+
+c7.act$mouse <- as.character(c7.act$mouse)
+c7.act$zone <- as.character(c7.act$zone)
+
+#looking at this based on dominance 
+coh7all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 7)
+zonesanddom.coh7 <- left_join(c7.act,coh7all_ds_proc)
+
+head(zonesanddom.coh7)
+range(zonesanddom.coh7$ms)
+range(zonesanddom.coh7$zone)
+unique(zonesanddom.coh7$mouse)
+unique(zonesanddom.coh7$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh7.mouse1 <- zonesanddom.coh7 %>%
+  filter(mouse == 1) # this is the gamma
+zonesanddom.coh7.mouse2 <- zonesanddom.coh7 %>%
+  filter(mouse == 2) # this is the beta
+zonesanddom.coh7.mouse3 <- zonesanddom.coh7 %>%
+  filter(mouse == 3) # this is the delta
+zonesanddom.coh7.mouse5 <- zonesanddom.coh7 %>%
+  filter(mouse == 5) # this is the epsilon
+zonesanddom.coh7.mouse6 <- zonesanddom.coh7 %>%
+  filter(mouse == 6) # this is the zeta
+zonesanddom.coh7.mouse7 <- zonesanddom.coh7 %>%
+  filter(mouse == 7) # this is the alpha
+
+c7m1 <- zonesanddom.coh7.mouse1 %>% filter(ms > 35137260 & ms < 950400000)
+c7m1ap <- data.frame(
+  start = c7m1$ms,
+  id = c7m1$mouse,
+  zone = c7m1$zone)
+c7m1ap$end <- lead(c7m1ap$start)
+c7m1ap$end[nrow(c7m1ap)]<- max(zonesanddom.coh7.mouse1$ms)
+
+c7m2 <- zonesanddom.coh7.mouse2 %>% filter(ms > 35137260 & ms < 950400000)
+c7m2ap <- data.frame(
+  start = c7m2$ms,
+  id = c7m2$mouse,
+  zone = c7m2$zone)
+c7m2ap$end <- lead(c7m2ap$start)
+c7m2ap$end[nrow(c7m2ap)]<- max(zonesanddom.coh7.mouse2$ms)
+
+c7m3 <- zonesanddom.coh7.mouse3 %>% filter(ms > 35137260 & ms < 950400000)
+c7m3ap <- data.frame(
+  start = c7m3$ms,
+  id = c7m3$mouse,
+  zone = c7m3$zone)
+c7m3ap$end <- lead(c7m3ap$start)
+c7m3ap$end[nrow(c7m3ap)]<- max(zonesanddom.coh7.mouse3$ms)
+
+c7m5 <- zonesanddom.coh7.mouse5 %>% filter(ms > 35137260 & ms < 950400000)
+c7m5ap <- data.frame(
+  start = c7m5$ms,
+  id = c7m5$mouse,
+  zone = c7m5$zone)
+c7m5ap$end <- lead(c7m5ap$start)
+c7m5ap$end[nrow(c7m5ap)]<- max(zonesanddom.coh7.mouse5$ms)
+
+c7m6 <- zonesanddom.coh7.mouse6 %>% filter(ms > 35137260 & ms < 950400000)
+c7m6ap <- data.frame(
+  start = c7m6$ms,
+  id = c7m6$mouse,
+  zone = c7m6$zone)
+c7m6ap$end <- lead(c7m6ap$start)
+c7m6ap$end[nrow(c7m6ap)]<- max(zonesanddom.coh7.mouse6$ms)
+
+c7m7 <- zonesanddom.coh7.mouse7 %>% filter(ms > 35137260 & ms < 950400000)
+c7m7ap <- data.frame(
+  start = c7m7$ms,
+  id = c7m7$mouse,
+  zone = c7m7$zone)
+c7m7ap$end <- lead(c7m7ap$start)
+c7m7ap$end[nrow(c7m7ap)]<- max(zonesanddom.coh7.mouse7$ms)
+
+head(c7m7ap) # alpha
+head(c7m2ap) # beta
+head(c7m1ap) # gamma
+head(c7m3ap) # delta
+head(c7m5ap) # epsilon
+head(c7m6ap) # zeta
+
+# just keep zones.
+
+m1 <- c7m7ap %>% filter(zone %in% 1:6)
+m2 <- c7m2ap %>% filter(zone %in% 1:6)
+m3 <- c7m1ap %>% filter(zone %in% 1:6)
+m4 <- c7m3ap %>% filter(zone %in% 1:6)
+m5 <- c7m5ap %>% filter(zone %in% 1:6)
+m6 <- c7m6ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df7 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df7)
+
+# split into zones
+df7.sp <- split(df7, df7$zone)
+df7.sp
+
+# just doing for one zone
+z1 <- df7.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+
+z2 <- df7.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+
+z3 <- df7.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+
+z4 <- df7.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+
+z5 <- df7.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5)
+
+z6 <- df7.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh7 <- lapply(df7.sp, find_all_overlaps)
+results_coh7
+save(results_coh7, file = "results_coh7_assoc.RData")
+
+# add zone
+results_coh7 <- map2(results_coh7, seq_along(results_coh7), ~ mutate(.x, zone = .y))
+
+outdf_coh7 <- data.table::rbindlist(results_coh7)
+outdf_coh7
+
+df7.sp <- bind_rows(df7.sp, .id = "zone2")
+
+df7.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh7
+
+totaltime_coh7
+
+
+outdf_coh7 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh7
+
+timedf_coh7$id1.t <-  totaltime_coh7$total[match(timedf_coh7$id1, totaltime_coh7$id)]
+timedf_coh7$id2.t <-  totaltime_coh7$total[match(timedf_coh7$id2, totaltime_coh7$id)]
+
+timedf_coh7_info <- timedf_coh7 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 7,]$mouse)
+
+timedf_coh7_fix <- data.frame(timedf_coh7_info)
+
+df <- data.frame(timedf_coh7_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort7 <- data.frame(cbind(assoc,rankpair))
+associationcohort7$assoc <- as.numeric(associationcohort7$assoc)
+associationcohort7$cohort <- 7
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p7<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("7" = "Beta", "2" = "Alpha",
+                                                                "1" = "Epsilon", "3" = "Gamma",
+                                                                "5" = "Zeta", "6" = "Delta")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("7" = "Beta", "2" = "Alpha",
+                                                                "1" = "Epsilon", "3" = "Gamma",
+                                                                "5" = "Zeta", "6" = "Delta")) +
+  xlab("Cohort 7") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+  
+```
+
+Cohort 8
+```{r}
+l8out <- l8 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup2.3 <- function(df){
+  df$row <- 1:nrow(df)
+
+  zone1 <- df %>% 
+    filter(trans=="19-1:19-1" | trans=="19-2:19-1")
+  d1 <- df %>%
+    filter(trans=="18-1:19-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="19-2:19-2" | trans=="18-1:18-1" | trans=="19-1:19-2" | trans=="18-2:18-1")
+  d2 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2")
+  t2 <- df %>%
+    filter(trans=="18-1:19-2" | trans=="19-2:18-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="18-2:18-2" | trans=="17-1:17-1" | trans=="21-2:21-2" | trans=="18-1:18-2" | trans=="17-2:17-1" | trans=="21-1:21-2")
+  d3 <- df %>%
+    filter(trans=="19-2:18-1" | trans=="16-1:17-2" | trans=="20-2:21-1")
+  t3 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2" | trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="18-2:21-2" | trans=="17-1:21-2")
+  
+  zone4 <- df %>% 
+    filter(trans=="17-2:17-2" | trans=="16-1:16-1" | trans=="16-2:16-1" | trans=="17-1:17-2")
+  d4 <- df %>%
+    filter(trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="20-1:16-2")
+  t4 <- df %>%
+    filter(trans=="16-1:17-2" | trans=="17-2:16-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="16-2:16-2" | trans=="20-1:20-1" | trans=="16-1:16-2" | trans=="20-2:20-1")
+  d5 <- df %>%
+    filter(trans=="17-2:16-1" | trans=="21-1:20-2")
+  t5 <- df %>%
+    filter(trans=="20-1:16-2" | trans=="16-2:20-1")
+  
+  
+  #fix this 
+  
+  #get a readout of how the zone transitions are happening (do they always go the same direction, or do they change direction)
+  
+  #network diagram of the arrow size being the frequency of movements 
+  zone6 <- df %>% 
+    filter(trans=="20-2:20-2" | trans=="21-1:21-1" | trans=="20-1:20-2" | trans=="21-2:21-1")
+  d6 <- df %>%
+    filter(trans=="18-2:21-2" | trans=="17-1:21-2" | trans=="16-2:20-1")
+  t6 <- df %>%
+    filter(trans=="20-2:21-1" | trans=="21-1:20-2")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c8.act <- zone.cagesetup2.3(l8out)
+
+
+c8.act$mouse <- as.character(c8.act$mouse)
+c8.act$zone <- as.character(c8.act$zone)
+
+#looking at this based on dominance 
+coh8all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 8)
+zonesanddom.coh8 <- left_join(c8.act,coh8all_ds_proc)
+
+head(zonesanddom.coh8)
+range(zonesanddom.coh8$ms)
+range(zonesanddom.coh8$zone)
+unique(zonesanddom.coh8$mouse)
+unique(zonesanddom.coh8$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh8.mouse1 <- zonesanddom.coh8 %>%
+  filter(mouse == 1) # this is the gamma
+zonesanddom.coh8.mouse2 <- zonesanddom.coh8 %>%
+  filter(mouse == 2) # this is the beta
+zonesanddom.coh8.mouse3 <- zonesanddom.coh8 %>%
+  filter(mouse == 3) # this is the zeta
+zonesanddom.coh8.mouse5 <- zonesanddom.coh8 %>%
+  filter(mouse == 5) # this is the delta
+zonesanddom.coh8.mouse6 <- zonesanddom.coh8 %>%
+  filter(mouse == 6) # this is the alpha
+zonesanddom.coh8.mouse7 <- zonesanddom.coh8 %>%
+  filter(mouse == 7) # this is the epsilon
+
+c8m1 <- zonesanddom.coh8.mouse1 %>% filter(ms > 35156650 & ms < 950400000)
+c8m1ap <- data.frame(
+  start = c8m1$ms,
+  id = c8m1$mouse,
+  zone = c8m1$zone)
+c8m1ap$end <- lead(c8m1ap$start)
+c8m1ap$end[nrow(c8m1ap)]<- max(zonesanddom.coh8.mouse1$ms)
+
+c8m2 <- zonesanddom.coh8.mouse2 %>% filter(ms > 35156650 & ms < 950400000)
+c8m2ap <- data.frame(
+  start = c8m2$ms,
+  id = c8m2$mouse,
+  zone = c8m2$zone)
+c8m2ap$end <- lead(c8m2ap$start)
+c8m2ap$end[nrow(c8m2ap)]<- max(zonesanddom.coh8.mouse2$ms)
+
+c8m3 <- zonesanddom.coh8.mouse3 %>% filter(ms > 35156650 & ms < 950400000)
+c8m3ap <- data.frame(
+  start = c8m3$ms,
+  id = c8m3$mouse,
+  zone = c8m3$zone)
+c8m3ap$end <- lead(c8m3ap$start)
+c8m3ap$end[nrow(c8m3ap)]<- max(zonesanddom.coh8.mouse3$ms)
+
+c8m5 <- zonesanddom.coh8.mouse5 %>% filter(ms > 35156650 & ms < 950400000)
+c8m5ap <- data.frame(
+  start = c8m5$ms,
+  id = c8m5$mouse,
+  zone = c8m5$zone)
+c8m5ap$end <- lead(c8m5ap$start)
+c8m5ap$end[nrow(c8m5ap)]<- max(zonesanddom.coh8.mouse5$ms)
+
+c8m6 <- zonesanddom.coh8.mouse6 %>% filter(ms > 35156650 & ms < 950400000)
+c8m6ap <- data.frame(
+  start = c8m6$ms,
+  id = c8m6$mouse,
+  zone = c8m6$zone)
+c8m6ap$end <- lead(c8m6ap$start)
+c8m6ap$end[nrow(c8m6ap)]<- max(zonesanddom.coh8.mouse6$ms)
+
+c8m7 <- zonesanddom.coh8.mouse7 %>% filter(ms > 35156650 & ms < 950400000)
+c8m7ap <- data.frame(
+  start = c8m7$ms,
+  id = c8m7$mouse,
+  zone = c8m7$zone)
+c8m7ap$end <- lead(c8m7ap$start)
+c8m7ap$end[nrow(c8m7ap)]<- max(zonesanddom.coh8.mouse7$ms)
+
+head(c8m6ap) # alpha
+head(c8m2ap) # beta
+head(c8m1ap) # gamma
+head(c8m5ap) # delta
+head(c8m7ap) # epsilon
+head(c8m3ap) # zeta
+
+# just keep zones.
+
+m1 <- c8m6ap %>% filter(zone %in% 1:6)
+m2 <- c8m2ap %>% filter(zone %in% 1:6)
+m3 <- c8m1ap %>% filter(zone %in% 1:6)
+m4 <- c8m5ap %>% filter(zone %in% 1:6)
+m5 <- c8m7ap %>% filter(zone %in% 1:6)
+m6 <- c8m3ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df8 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df8)
+
+# split into zones
+df8.sp <- split(df8, df8$zone)
+df8.sp
+
+# just doing for one zone
+z1 <- df8.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+
+z2 <- df8.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+
+z3 <- df8.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+
+z4 <- df8.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+
+z5 <- df8.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5) #again no overlaps? I need to ask James about this
+
+#try to make a plot with geom segment to see
+
+
+z6 <- df8.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh8 <- lapply(df8.sp, find_all_overlaps)
+results_coh8
+save(results_coh8, file = "results_coh8_assoc.RData")
+
+# add zone
+results_coh8 <- map2(results_coh8, seq_along(results_coh8), ~ mutate(.x, zone = .y))
+
+outdf_coh8 <- data.table::rbindlist(results_coh8)
+outdf_coh8
+
+df8.sp <- bind_rows(df8.sp, .id = "zone2")
+
+df8.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh8
+
+totaltime_coh8
+
+
+outdf_coh8 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh8
+
+timedf_coh8$id1.t <-  totaltime_coh8$total[match(timedf_coh8$id1, totaltime_coh8$id)]
+timedf_coh8$id2.t <-  totaltime_coh8$total[match(timedf_coh8$id2, totaltime_coh8$id)]
+
+timedf_coh8_info <- timedf_coh8 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 8,]$mouse)
+
+timedf_coh8_fix <- data.frame(timedf_coh8_info)
+
+df <- data.frame(timedf_coh8_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort8 <- data.frame(cbind(assoc,rankpair))
+associationcohort8$assoc <- as.numeric(associationcohort8$assoc)
+associationcohort8$cohort <- 8
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p8<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("6" = "Alpha", "2" = "Beta",
+                                                                "1" = "Delta", "5" = "Gamma",
+                                                                "7" = "Epsilon", "3" = "Zeta")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("6" = "Alpha", "2" = "Beta",
+                                                                "1" = "Delta", "5" = "Gamma",
+                                                                "7" = "Epsilon", "3" = "Zeta")) +
+  xlab("Cohort 8") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+  
+```
+
+Cohort 9
+```{r}
+l9out <- l9 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup1.3 <- function(df){
+  df$row <- 1:nrow(df)
+  
+  zone1 <- df %>% 
+    filter(trans=="1-1:1-1" | trans=="1-2:1-1")
+  d1 <- df %>%
+    filter(trans=="2-1:1-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="1-2:1-2" | trans=="2-1:2-1" | trans=="1-1:1-2" | trans=="2-2:2-1")
+  d2 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2")
+  t2 <- df %>%
+    filter(trans=="2-1:1-2" | trans=="1-2:2-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="2-2:2-2" | trans=="2-1:2-2" | trans=="8-1:8-1" | trans=="8-2:8-1" | trans=="3-1:3-1" | trans=="3-2:3-1")
+  d3 <- df %>%
+    filter(trans=="1-2:2-1" | trans=="9-1:8-2" | trans=="4-1:3-2")
+  t3 <- df %>%
+    filter(trans=="3-1:2-2" | trans=="8-1:2-2" | trans=="2-2:3-1" | trans=="8-1:3-1" | trans=="2-2:8-1" | trans=="3-1:8-1")
+  
+  zone4 <- df %>% 
+    filter(trans=="3-2:3-2" | trans=="4-1:4-1" | trans=="4-2:4-1" | trans=="3-1:3-2")
+  d4 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="2-2:3-1" | trans=="8-1:3-1")
+  t4 <- df %>%
+    filter(trans=="4-1:3-2" | trans=="3-2:4-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="4-2:4-2" | trans=="9-2:9-2" | trans=="4-1:4-2" | trans=="9-1:9-2")
+  d5 <- df %>%
+    filter(trans=="3-2:4-1" | trans=="8-2:9-1")
+  t5 <- df %>%
+    filter(trans=="9-2:4-2" | trans=="4-2:9-2")
+  
+  zone6 <- df %>% 
+    filter(trans=="9-1:9-1" | trans=="8-2:8-2" | trans=="9-2:9-1" | trans=="8-1:8-2")
+  d6 <- df %>%
+    filter(trans=="2-2:8-1" | trans=="3-1:8-1" | trans=="4-2:9-2")
+  t6 <- df %>%
+    filter(trans=="9-1:8-2" | trans=="8-2:9-1")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c9.act <- zone.cagesetup1.3(l9out)
+
+c9.act$mouse <- as.character(c9.act$mouse)
+c9.act$zone <- as.character(c9.act$zone)
+
+#looking at this based on dominance 
+coh9all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 9)
+zonesanddom.coh9 <- left_join(c9.act,coh9all_ds_proc)
+
+head(zonesanddom.coh9)
+range(zonesanddom.coh9$ms)
+range(zonesanddom.coh9$zone)
+unique(zonesanddom.coh9$mouse)
+unique(zonesanddom.coh9$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh9.mouse1 <- zonesanddom.coh9 %>%
+  filter(mouse == 1) # this is the gamma
+zonesanddom.coh9.mouse2 <- zonesanddom.coh9 %>%
+  filter(mouse == 2) # this is the epsilon
+zonesanddom.coh9.mouse4 <- zonesanddom.coh9 %>%
+  filter(mouse == 4) # this is the delta
+zonesanddom.coh9.mouse5 <- zonesanddom.coh9 %>%
+  filter(mouse == 5) # this is the beta
+zonesanddom.coh9.mouse7 <- zonesanddom.coh9 %>%
+  filter(mouse == 7) # this is the zeta
+zonesanddom.coh9.mouse8 <- zonesanddom.coh9 %>%
+  filter(mouse == 8) # this is the alpha
+
+c9m1 <- zonesanddom.coh9.mouse1 %>% filter(ms > 326 & ms < 950400000)
+c9m1ap <- data.frame(
+  start = c9m1$ms,
+  id = c9m1$mouse,
+  zone = c9m1$zone)
+c9m1ap$end <- lead(c9m1ap$start)
+c9m1ap$end[nrow(c9m1ap)]<- max(zonesanddom.coh9.mouse1$ms)
+
+c9m2 <- zonesanddom.coh9.mouse2 %>% filter(ms > 326 & ms < 950400000)
+c9m2ap <- data.frame(
+  start = c9m2$ms,
+  id = c9m2$mouse,
+  zone = c9m2$zone)
+c9m2ap$end <- lead(c9m2ap$start)
+c9m2ap$end[nrow(c9m2ap)]<- max(zonesanddom.coh9.mouse2$ms)
+
+c9m4 <- zonesanddom.coh9.mouse4 %>% filter(ms > 326 & ms < 950400000)
+c9m4ap <- data.frame(
+  start = c9m4$ms,
+  id = c9m4$mouse,
+  zone = c9m4$zone)
+c9m4ap$end <- lead(c9m4ap$start)
+c9m4ap$end[nrow(c9m4ap)]<- max(zonesanddom.coh9.mouse4$ms)
+
+c9m5 <- zonesanddom.coh9.mouse5 %>% filter(ms > 326 & ms < 950400000)
+c9m5ap <- data.frame(
+  start = c9m5$ms,
+  id = c9m5$mouse,
+  zone = c9m5$zone)
+c9m5ap$end <- lead(c9m5ap$start)
+c9m5ap$end[nrow(c9m5ap)]<- max(zonesanddom.coh9.mouse5$ms)
+
+c9m7 <- zonesanddom.coh9.mouse7 %>% filter(ms > 326 & ms < 950400000)
+c9m7ap <- data.frame(
+  start = c9m7$ms,
+  id = c9m7$mouse,
+  zone = c9m7$zone)
+c9m7ap$end <- lead(c9m7ap$start)
+c9m7ap$end[nrow(c9m7ap)]<- max(zonesanddom.coh9.mouse7$ms)
+
+c9m8 <- zonesanddom.coh9.mouse8 %>% filter(ms > 326 & ms < 950400000)
+c9m8ap <- data.frame(
+  start = c9m8$ms,
+  id = c9m8$mouse,
+  zone = c9m8$zone)
+c9m8ap$end <- lead(c9m8ap$start)
+c9m8ap$end[nrow(c9m8ap)]<- max(zonesanddom.coh9.mouse8$ms)
+
+head(c9m8ap) # alpha
+head(c9m5ap) # beta
+head(c9m1ap) # gamma
+head(c9m4ap) # delta
+head(c9m2ap) # epsilon
+head(c9m7ap) # zeta
+
+# just keep zones.
+
+m1 <- c9m8ap %>% filter(zone %in% 1:6)
+m2 <- c9m5ap %>% filter(zone %in% 1:6)
+m3 <- c9m1ap %>% filter(zone %in% 1:6)
+m4 <- c9m4ap %>% filter(zone %in% 1:6)
+m5 <- c9m2ap %>% filter(zone %in% 1:6)
+m6 <- c9m7ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df9 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df9)
+
+# split into zones
+df9.sp <- split(df9, df9$zone)
+df9.sp
+
+# just doing for one zone
+z1 <- df9.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+
+z2 <- df9.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+
+z3 <- df9.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+
+z4 <- df9.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+
+z5 <- df9.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5)
+
+z6 <- df9.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh9 <- lapply(df9.sp, find_all_overlaps)
+results_coh9
+save(results_coh9, file = "results_coh9_assoc.RData")
+
+# add zone
+results_coh9 <- map2(results_coh9, seq_along(results_coh9), ~ mutate(.x, zone = .y))
+
+outdf_coh9 <- data.table::rbindlist(results_coh9)
+outdf_coh9
+
+df9.sp <- bind_rows(df9.sp, .id = "zone2")
+
+df9.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh9
+
+totaltime_coh9
+
+
+outdf_coh9 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh9
+
+timedf_coh9$id1.t <-  totaltime_coh9$total[match(timedf_coh9$id1, totaltime_coh9$id)]
+timedf_coh9$id2.t <-  totaltime_coh9$total[match(timedf_coh9$id2, totaltime_coh9$id)]
+
+timedf_coh9_info <- timedf_coh9 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 9,]$mouse)
+
+timedf_coh9_fix <- data.frame(timedf_coh9_info)
+
+df <- data.frame(timedf_coh9_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort9 <- data.frame(cbind(assoc,rankpair))
+associationcohort9$assoc <- as.numeric(associationcohort9$assoc)
+associationcohort9$cohort <- 9
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p9<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("8" = "Alpha", "5" = "Beta",
+                                                                "1" = "Gamma", "4" = "Epsilon",
+                                                                "2" = "Delta", "7" = "Zeta")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("8" = "Alpha", "5" = "Beta",
+                                                                "1" = "Gamma", "4" = "Epsilon",
+                                                                "2" = "Delta", "7" = "Zeta")) +
+  xlab("Cohort 9") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+```
+
+Cohort 10
+```{r}
+l10out <- l10 %>% 
+  bind_rows(.id = "mouse")
+
+
+zone.cagesetup2.3 <- function(df){
+  df$row <- 1:nrow(df)
+
+  zone1 <- df %>% 
+    filter(trans=="19-1:19-1" | trans=="19-2:19-1")
+  d1 <- df %>%
+    filter(trans=="18-1:19-2")
+  
+  zone2 <- df %>% 
+    filter(trans=="19-2:19-2" | trans=="18-1:18-1" | trans=="19-1:19-2" | trans=="18-2:18-1")
+  d2 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2")
+  t2 <- df %>%
+    filter(trans=="18-1:19-2" | trans=="19-2:18-1")
+  
+  zone3 <- df %>% 
+    filter(trans=="18-2:18-2" | trans=="17-1:17-1" | trans=="21-2:21-2" | trans=="18-1:18-2" | trans=="17-2:17-1" | trans=="21-1:21-2")
+  d3 <- df %>%
+    filter(trans=="19-2:18-1" | trans=="16-1:17-2" | trans=="20-2:21-1")
+  t3 <- df %>%
+    filter(trans=="17-1:18-2" | trans=="21-2:18-2" | trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="18-2:21-2" | trans=="17-1:21-2")
+  
+  zone4 <- df %>% 
+    filter(trans=="17-2:17-2" | trans=="16-1:16-1" | trans=="16-2:16-1" | trans=="17-1:17-2")
+  d4 <- df %>%
+    filter(trans=="18-2:17-1" | trans=="21-2:17-1" | trans=="20-1:16-2")
+  t4 <- df %>%
+    filter(trans=="16-1:17-2" | trans=="17-2:16-1")
+  
+  zone5 <- df %>% 
+    filter(trans=="16-2:16-2" | trans=="20-1:20-1" | trans=="16-1:16-2" | trans=="20-2:20-1")
+  d5 <- df %>%
+    filter(trans=="17-2:16-1" | trans=="21-1:20-2")
+  t5 <- df %>%
+    filter(trans=="20-1:16-2" | trans=="16-2:20-1")
+  
+  zone6 <- df %>% 
+    filter(trans=="20-2:20-2" | trans=="21-1:21-1" | trans=="20-1:20-2" | trans=="21-2:21-1")
+  d6 <- df %>%
+    filter(trans=="18-2:21-2" | trans=="17-1:21-2" | trans=="16-2:20-1")
+  t6 <- df %>%
+    filter(trans=="20-2:21-1" | trans=="21-1:20-2")
+  
+  zone1$zone = "1"
+  d1$zone = "d1"
+  zone2$zone = "2"
+  d2$zone = "d2"
+  t2$zone = "t2"
+  zone3$zone = "3"
+  d3$zone = "d3"
+  t3$zone = "t3"
+  zone4$zone = "4"
+  d4$zone = "d4"
+  t4$zone = "t4"
+  zone5$zone = "5"
+  d5$zone = "d5"
+  t5$zone = "t5"
+  zone6$zone = "6"
+  d6$zone = "d6"
+  t6$zone = "t6"
+  
+  zone_df <- rbind(zone1, d1, zone2, d2, t2, zone3, d3, t3, zone4, d4, t4, zone5, d5, t5, zone6, d6, t6)
+  zone_df <- arrange(zone_df, row)
+  
+  x <- zone_df$zone
+  x1 <- sort(unique(c(length(x) - cumsum(rle(rev(x))$lengths) + 1, cumsum(rle(x)$lengths) )))
+  x1 <- unlist(x1)
+  
+  zone_df <- zone_df[x1,]
+}
+
+c10.act <- zone.cagesetup2.3(l10out)
+
+
+c10.act$mouse <- as.character(c10.act$mouse)
+c10.act$zone <- as.character(c10.act$zone)
+
+#looking at this based on dominance 
+coh10all_ds_proc <- followranks %>%  #this is the dataset that contains the dominance recordings and david's scores
+  filter(cohort == 10)
+zonesanddom.coh10 <- left_join(c10.act,coh10all_ds_proc)
+
+head(zonesanddom.coh10)
+range(zonesanddom.coh10$ms)
+range(zonesanddom.coh10$zone)
+unique(zonesanddom.coh10$mouse)
+unique(zonesanddom.coh10$zone)
+
+# creating a df with start and end times for cohort 1 mice
+zonesanddom.coh10.mouse1 <- zonesanddom.coh10 %>%
+  filter(mouse == 1) # this is the delta
+zonesanddom.coh10.mouse2 <- zonesanddom.coh10 %>%
+  filter(mouse == 2) # this is the zeta
+zonesanddom.coh10.mouse4 <- zonesanddom.coh10 %>%
+  filter(mouse == 4) # this is the gamma
+zonesanddom.coh10.mouse5 <- zonesanddom.coh10 %>%
+  filter(mouse == 5) # this is the alpha
+zonesanddom.coh10.mouse7 <- zonesanddom.coh10 %>%
+  filter(mouse == 7) # this is the beta
+zonesanddom.coh10.mouse8 <- zonesanddom.coh10 %>%
+  filter(mouse == 8) # this is the epsilon
+
+c10m1 <- zonesanddom.coh10.mouse1 %>% filter(ms > 269 & ms < 950400000)
+c10m1ap <- data.frame(
+  start = c10m1$ms,
+  id = c10m1$mouse,
+  zone = c10m1$zone)
+c10m1ap$end <- lead(c10m1ap$start)
+c10m1ap$end[nrow(c10m1ap)]<- max(zonesanddom.coh10.mouse1$ms)
+
+c10m2 <- zonesanddom.coh10.mouse2 %>% filter(ms > 269 & ms < 950400000)
+c10m2ap <- data.frame(
+  start = c10m2$ms,
+  id = c10m2$mouse,
+  zone = c10m2$zone)
+c10m2ap$end <- lead(c10m2ap$start)
+c10m2ap$end[nrow(c10m2ap)]<- max(zonesanddom.coh10.mouse2$ms)
+
+c10m4 <- zonesanddom.coh10.mouse4 %>% filter(ms > 269 & ms < 950400000)
+c10m4ap <- data.frame(
+  start = c10m4$ms,
+  id = c10m4$mouse,
+  zone = c10m4$zone)
+c10m4ap$end <- lead(c10m4ap$start)
+c10m4ap$end[nrow(c10m4ap)]<- max(zonesanddom.coh10.mouse4$ms)
+
+c10m5 <- zonesanddom.coh10.mouse5 %>% filter(ms > 269 & ms < 950400000)
+c10m5ap <- data.frame(
+  start = c10m5$ms,
+  id = c10m5$mouse,
+  zone = c10m5$zone)
+c10m5ap$end <- lead(c10m5ap$start)
+c10m5ap$end[nrow(c10m5ap)]<- max(zonesanddom.coh10.mouse5$ms)
+
+c10m7 <- zonesanddom.coh10.mouse7 %>% filter(ms > 269 & ms < 950400000)
+c10m7ap <- data.frame(
+  start = c10m7$ms,
+  id = c10m7$mouse,
+  zone = c10m7$zone)
+c10m7ap$end <- lead(c10m7ap$start)
+c10m7ap$end[nrow(c10m7ap)]<- max(zonesanddom.coh10.mouse7$ms)
+
+c10m8 <- zonesanddom.coh10.mouse8 %>% filter(ms > 269 & ms < 950400000)
+c10m8ap <- data.frame(
+  start = c10m8$ms,
+  id = c10m8$mouse,
+  zone = c10m8$zone)
+c10m8ap$end <- lead(c10m8ap$start)
+c10m8ap$end[nrow(c10m8ap)]<- max(zonesanddom.coh10.mouse8$ms)
+
+head(c10m5ap) # alpha
+head(c10m7ap) # beta
+head(c10m4ap) # gamma
+head(c10m1ap) # delta
+head(c10m8ap) # epsilon
+head(c10m2ap) # zeta
+
+# just keep zones.
+
+m1 <- c10m5ap %>% filter(zone %in% 1:6)
+m2 <- c10m7ap %>% filter(zone %in% 1:6)
+m3 <- c10m4ap %>% filter(zone %in% 1:6)
+m4 <- c10m1ap %>% filter(zone %in% 1:6)
+m5 <- c10m8ap %>% filter(zone %in% 1:6)
+m6 <- c10m2ap %>% filter(zone %in% 1:6)
+
+# put all animals together into one df
+df10 <- rbind(m1,m2,m3,m4,m5,m6)
+head(df10)
+
+# split into zones
+df10.sp <- split(df10, df10$zone)
+df10.sp
+
+# just doing for one zone
+z1 <- df10.sp[[1]] %>% as.data.frame()
+z1.overlaps <- find_all_overlaps(z1)
+
+z2 <- df10.sp[[2]] %>% as.data.frame()
+z2.overlaps <- find_all_overlaps(z2)
+
+z3 <- df10.sp[[3]] %>% as.data.frame()
+z3.overlaps <- find_all_overlaps(z3)
+
+z4 <- df10.sp[[4]] %>% as.data.frame()
+z4.overlaps <- find_all_overlaps(z4)
+
+z5 <- df10.sp[[5]] %>% as.data.frame()
+z5.overlaps <- find_all_overlaps(z5) #again no overlaps? I need to ask James about this
+
+z6 <- df10.sp[[6]] %>% as.data.frame()
+z6.overlaps <- find_all_overlaps(z6)
+
+
+## do for all zones
+results_coh10 <- lapply(df10.sp, find_all_overlaps)
+results_coh10
+save(results_coh10, file = "results_coh10_assoc.RData")
+
+# add zone
+results_coh10 <- map2(results_coh10, seq_along(results_coh10), ~ mutate(.x, zone = .y))
+
+outdf_coh10 <- data.table::rbindlist(results_coh10)
+outdf_coh10
+
+df10.sp <- bind_rows(df10.sp, .id = "zone2")
+
+df10.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh10
+
+totaltime_coh10
+
+
+outdf_coh10 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh10
+
+timedf_coh10$id1.t <-  totaltime_coh10$total[match(timedf_coh10$id1, totaltime_coh10$id)]
+timedf_coh10$id2.t <-  totaltime_coh10$total[match(timedf_coh10$id2, totaltime_coh10$id)]
+
+timedf_coh10_info <- timedf_coh10 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 10,]$mouse)
+
+timedf_coh10_fix <- data.frame(timedf_coh10_info)
+
+df <- data.frame(timedf_coh10_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort10 <- data.frame(cbind(assoc,rankpair))
+associationcohort10$assoc <- as.numeric(associationcohort10$assoc)
+associationcohort10$cohort <- 10
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+
+m.dat <- reshape2::melt(result_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(result_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+p10<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5, stat="identity") + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = rel(3.5)) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar", limits = c(0.00, 1)) +
+  scale_x_discrete(expand = c(0, 0), position = "top", labels=c("5" = "Alpha", "7" = "Delta",
+                                                                "4" = "Gamma", "1" = "Beta",
+                                                                "8" = "Epsilon", "2" = "Zeta")) +
+  scale_y_discrete(expand = c(0, 0), labels=c("5" = "Alpha", "7" = "Delta",
+                                                                "4" = "Gamma", "1" = "Beta",
+                                                                "8" = "Epsilon", "2" = "Zeta")) +
+  xlab("Cohort 10") + 
+  ylab("") +
+  theme(axis.text.x = element_text(vjust = 1),
+        axis.text.y = element_text(hjust = 0.5),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  )
+
+```
+
+Plotting 
+```{r}
+#first saving outputs 
+
+write.csv(outdf_coh1,"outdf_coh1.csv", row.names = FALSE)
+write.csv(outdf_coh2,"outdf_coh2.csv", row.names = FALSE)
+write.csv(outdf_coh3,"outdf_coh3.csv", row.names = FALSE)
+write.csv(outdf_coh4,"outdf_coh4.csv", row.names = FALSE)
+write.csv(outdf_coh5,"outdf_coh5.csv", row.names = FALSE)
+write.csv(outdf_coh7,"outdf_coh7.csv", row.names = FALSE)
+write.csv(outdf_coh8,"outdf_coh8.csv", row.names = FALSE)
+write.csv(outdf_coh9,"outdf_coh9.csv", row.names = FALSE)
+write.csv(outdf_coh10,"outdf_coh10.csv", row.names = FALSE)
+
+
+ggarrange(p1,p2,p3,p4,p5,p7,p8,p9,p10, ncol = 3, nrow = 3)
+
+associationallcohorts <- rbind(associationcohort1,associationcohort2,associationcohort3,associationcohort4,associationcohort5,associationcohort7,associationcohort8,associationcohort9,associationcohort10)
+
+ggplot(associationallcohorts, aes(x = rankpair, y = assoc)) + geom_boxplot() + xlab("Rank Pair") + ylab("Association Proportion") + theme_bw() + scale_x_discrete(limits = c("alpha-beta","alpha-gamma","alpha-delta","alpha-epsilon", "alpha-zeta","beta-gamma","beta-delta","beta-epsilon", "beta-zeta", "gamma-delta","gamma-epsilon","gamma-zeta","delta-epsilon","delta-zeta","epsilon-zeta"))
+
+library(stringr)
+associationallcohorts_expand <- data.frame(str_split_fixed(associationallcohorts$rankpair, "-", 2))
+associationallcohorts_expand$assocprop <- associationallcohorts$assoc
+associationallcohorts_expand$cohort <- associationallcohorts$cohort
+
+zetasum <- associationallcohorts_expand %>% 
+  filter(X1 == "zeta" | X2 == "zeta") %>%
+  group_by(cohort) %>%
+  summarize(n = n(),
+            avg_prop = mean(assocprop),
+            sds_prop = sd(assocprop),
+            ses_prop = sds_prop/sqrt(n),
+            ci_prop = ses_prop*1.96)
+zetasum$rank <- "zeta"
+
+epsilonsum <- associationallcohorts_expand %>% 
+  filter(X1 == "epsilon" | X2 == "epsilon") %>%
+  group_by(cohort) %>%
+  summarize(n = n(),
+            avg_prop = mean(assocprop),
+            sds_prop = sd(assocprop),
+            ses_prop = sds_prop/sqrt(n),
+            ci_prop = ses_prop*1.96)
+epsilonsum$rank <- "epsilon"
+
+deltasum <- associationallcohorts_expand %>% 
+  filter(X1 == "delta" | X2 == "delta") %>%
+  group_by(cohort) %>%
+  summarize(n = n(),
+            avg_prop = mean(assocprop),
+            sds_prop = sd(assocprop),
+            ses_prop = sds_prop/sqrt(n),
+            ci_prop = ses_prop*1.96)
+deltasum$rank <- "delta"
+
+gammasum <- associationallcohorts_expand %>% 
+  filter(X1 == "gamma" | X2 == "gamma") %>%
+  group_by(cohort) %>%
+  summarize(n = n(),
+            avg_prop = mean(assocprop),
+            sds_prop = sd(assocprop),
+            ses_prop = sds_prop/sqrt(n),
+            ci_prop = ses_prop*1.96)
+gammasum$rank <- "gamma"
+
+betasum <- associationallcohorts_expand %>% 
+  filter(X1 == "beta" | X2 == "beta") %>%
+  group_by(cohort) %>%
+  summarize(n = n(),
+            avg_prop = mean(assocprop),
+            sds_prop = sd(assocprop),
+            ses_prop = sds_prop/sqrt(n),
+            ci_prop = ses_prop*1.96)
+betasum$rank <- "beta"
+
+alphasum <- associationallcohorts_expand %>% 
+  filter(X1 == "alpha" | X2 == "alpha") %>%
+  group_by(cohort) %>%
+  summarize(n = n(),
+            avg_prop = mean(assocprop),
+            sds_prop = sd(assocprop),
+            ses_prop = sds_prop/sqrt(n),
+            ci_prop = ses_prop*1.96)
+alphasum$rank <- "alpha"
+
+allrankssum <- rbind(zetasum,epsilonsum,deltasum,gammasum,betasum,alphasum)
+
+ggplot(allrankssum, aes(x = rank, y = avg_prop)) + geom_boxjitter() +scale_x_discrete(limits = c("alpha","beta","gamma","delta","epsilon","zeta"))+theme_bw() +
+  ylab("Average Association Proportion") + xlab("Social Rank as Determined by Automated Follows")
+
+library(lme4)
+rankpredprop <- lmer(avg_prop~rank+(1|cohort),data = allrankssum)
+emptypredprop <- lmer(avg_prop~1+(1|cohort),data = allrankssum)
+anova(emptypredprop,rankpredprop) #rank does significantly predict association proportion
+
+plotsum <- allrankssum %>%
+  group_by(rank) %>%
+  summarize(n = n(),
+            avg_prop_all = mean(avg_prop),
+            sds_prop_all = sd(avg_prop),
+            ses_prop_all = sds_prop_all/sqrt(n),
+            ci_prop = ses_prop_all*1.96)
+
+ggplot(plotsum, aes(x = rank, y = avg_prop_all)) + geom_point() + geom_errorbar(aes(ymin = avg_prop_all-ci_prop, ymax = avg_prop_all+ci_prop))+scale_x_discrete(limits = c("alpha","beta","gamma","delta","epsilon","zeta")) + theme_bw()+
+  ylab("Average Association Proportion")+ xlab("Social Rank as Determined by Automated Follows")
+
+#plotting despotism with alpha association proportion 
+despscore_follow #where the despotism scores for automated follows are stored
+followdetdesp <- data.frame(unlist(despscore_follow))
+followdetdesp$cohort <- c(1,2,3,4,5,7,8,9,10)
+colnames(followdetdesp) <- c("despotism","cohort")
+
+allrankssum_red <- allrankssum[,c(1,3,7)]
+wide_allrankssum_red <- pivot_wider(allrankssum_red,names_from = rank, values_from = avg_prop)
+
+despassoc <- left_join(followdetdesp, wide_allrankssum_red)
+
+plot1<-ggplot(despassoc, aes(x = despotism, y = alpha)) + geom_point() + geom_smooth(method = "lm") +
+  ylab("Alpha Association Proportion") + xlab("Alpha Despotism Score")+ ggtitle("Alpha Association Proportion with Alpha Despotism")+ ylim(0,0.5)
+
+summary(lm(alpha~despotism, data = despassoc)) #this relationship is not significant 
+
+plot1.5<-ggplot(despassoc, aes(x = despotism, y = alpha)) + geom_point() + geom_smooth(method = "lm") +
+  ylab("Alpha Association Proportion") + xlab("Alpha Despotism Score")+ ggtitle("Alpha Association Proportion with Alpha Despotism")+ ylim(0,0.5)
+
+summary(lm(alpha~despotism, data = despassoc)) #this relationship is not significant 
+
+plot2<-ggplot(despassoc, aes(x = despotism, y = beta)) + geom_point() + geom_smooth(method = "lm") +
+  ylab("Beta Association Proportion") + xlab("Alpha Despotism Score")+ ggtitle("Beta Association Proportion with Alpha Despotism") + ylim(0,0.5)
+
+summary(lm(beta~despotism, data = despassoc)) #this relationship is not significant 
+
+plot3<-ggplot(despassoc, aes(x = despotism, y = gamma)) + geom_point() + geom_smooth(method = "lm") +
+  ylab("Gamma Association Proportion") + xlab("Alpha Despotism Score") + ggtitle("Gamma Association Proportion with Alpha Despotism")+ ylim(0,0.5)
+
+summary(lm(gamma~despotism, data = despassoc)) #this relationship is not significant 
+
+plot4<-ggplot(despassoc, aes(x = despotism, y = delta)) + geom_point() + geom_smooth(method = "lm") +
+  ylab("Delta Association Proportion") + xlab("Alpha Despotism Score")+ ggtitle("Delta Association Proportion with Alpha Despotism")+ ylim(0,0.5)
+
+summary(lm(delta~despotism, data = despassoc)) #this relationship is not significant 
+
+plot5<-ggplot(despassoc, aes(x = despotism, y = epsilon)) + geom_point() + geom_smooth(method = "lm") +
+  ylab("Epsilon Association Proportion") + xlab("Alpha Despotism Score")+ ggtitle("Epsilon Association Proportion with Alpha Despotism")+ ylim(0,0.5)
+
+summary(lm(epsilon~despotism, data = despassoc)) #this relationship is not significant 
+
+plot6<-ggplot(despassoc, aes(x = despotism, y = zeta)) + geom_point() + geom_smooth(method = "lm") +
+  ylab("Zeta Association Proportion") + xlab("Alpha Despotism Score") + ggtitle("Zeta Association Proportion with Alpha Despotism")+ ylim(0,0.5)
+
+summary(lm(zeta~despotism, data = despassoc)) #this relationship is not significant 
+
+ggarrange(plot1,plot2,plot3,plot4,plot5,plot6, ncol = 3, nrow = 2)
+
+left_join(associationallcohorts_expand[,-1],followranks,relationship = "many-to-many")
+left_join(associationallcohorts_expand[,-2],followranks)
+
+```
+
+Adding proportion of time spent in each zone
+```{r}
+tempdf1.sp <- df1.sp 
+tempdf1.sp$cohort <- 1
+tempdf2.sp <- df2.sp
+tempdf2.sp$cohort <- 2
+tempdf3.sp <- df3.sp
+tempdf3.sp$cohort <- 3
+tempdf4.sp <- df4.sp
+tempdf4.sp$cohort <- 4
+tempdf5.sp <- df5.sp
+tempdf5.sp$cohort <- 5
+tempdf7.sp <- df7.sp
+tempdf7.sp$cohort <- 7
+tempdf8.sp <- df8.sp
+tempdf8.sp$cohort <- 8
+tempdf9.sp <- df9.sp
+tempdf9.sp$cohort <- 9
+tempdf10.sp <- df10.sp
+tempdf10.sp$cohort <- 10
+
+timespentallcohorts <- rbind(tempdf1.sp,tempdf2.sp,tempdf3.sp,tempdf4.sp,tempdf5.sp,tempdf7.sp,tempdf8.sp,tempdf9.sp,tempdf10.sp)
+
+timesummaryallcohorts <- timespentallcohorts %>%
+  group_by(cohort,id,zone) %>%
+  mutate(time = end-start) %>%
+  summarize(zonetotal = sum(time))
+
+timesummaryallcohortsnozones <- timespentallcohorts %>%
+  group_by(cohort,id) %>%
+  mutate(time = end-start) %>%
+  summarize(alltotal = sum(time)) #for some reason, this is about 6 hours off from when I do the maximum end time - minimum start time, why might that be? 
+
+timesummaryallcohortscomplete <- left_join(timesummaryallcohorts, timesummaryallcohortsnozones)
+
+timesummaryallcohortscomplete$propzone <- timesummaryallcohortscomplete$zonetotal/timesummaryallcohortscomplete$alltotal
+
+timesummaryallcohortscomplete$mouse <- timesummaryallcohortscomplete$id
+
+timesummaryallcohortswdom <- left_join(timesummaryallcohortscomplete, followranks)
+
+ggplot(timesummaryallcohortswdom, aes(x = rank, y = propzone)) + geom_boxjitter() + facet_grid(~zone) + scale_x_discrete(limits = c("alpha","beta","gamma","delta","epsilon","zeta")) + theme_bw() +
+  ylab("Proportion of Total Time Spent in Food Cage") +
+  xlab("Social Rank as Determined by Automated Follows")
+
+plottimesummaryallcohortswdom <- timesummaryallcohortswdom %>%
+  group_by(rank, zone) %>%
+  summarize(n = n(),
+            avg_prop = mean(propzone),
+            sds_prop = sd(propzone),
+            ses_prop = sds_prop/sqrt(n),
+            ci_prop = ses_prop*1.96,
+            avg_zonetot = mean(zonetotal),
+            sds_zonetot = sd(zonetotal),
+            ses_zonetot = sds_zonetot/sqrt(n),
+            ci_zonetot = ses_zonetot*1.96)
+
+ggplot(plottimesummaryallcohortswdom, aes(x = rank, y = avg_prop)) + geom_point() + 
+  geom_errorbar(aes(ymin = plottimesummaryallcohortswdom$avg_prop-plottimesummaryallcohortswdom$ci_prop,
+                    ymax = plottimesummaryallcohortswdom$avg_prop+plottimesummaryallcohortswdom$ci_prop)) + 
+  facet_grid(~zone) + scale_x_discrete(limits = c("alpha","beta","gamma","delta","epsilon","zeta"))+ theme_bw() +
+  ylab("Proportion of Total Time Spent in Food Cage")+
+  xlab("Social Rank as Determined by Automated Follows")
+
+timesummaryallcohortswdom_zone1 <- timesummaryallcohortswdom[timesummaryallcohortswdom$zone == 1,]
+label <- levels(factor(timesummaryallcohortswdom_zone1$cohort))
+label <- data.frame(label)
+label$cohort <- c(1,2,3,4,5,7,8,9,10)
+
+timesummaryallcohortswdom_zone1 <- left_join(timesummaryallcohortswdom_zone1,label)
+
+ggplot(timesummaryallcohortswdom_zone1, aes(x = follow_ds, y = propzone, group = cohort)) + geom_point() + 
+  geom_smooth(method = "lm", color = "black", se = FALSE) +
+  theme_bw() +
+  ylab("Proportion of Total Time Spent in Food Cage")+
+  xlab("David's Score as Determined by Automated Follows")
+
+anova(lmer(propzone~follow_ds+(1|cohort), data = timesummaryallcohortswdom_zone1),
+      lmer(propzone~1+(1|cohort), data = timesummaryallcohortswdom_zone1))
+
+anova(lmer(propzone~rank+(1|cohort), data = timesummaryallcohortswdom_zone1),
+      lmer(propzone~1+(1|cohort), data = timesummaryallcohortswdom_zone1))
+
+
+```
+
+Creating an average association matrix for all cohorts 
+```{r}
+#Cohort 1 - if not reading in data
+#results_coh1 <- map2(results_coh1, seq_along(results_coh1), ~ mutate(.x, zone = .y))
+
+#Cohort 1 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh1_assoc.RData")
+
+outdf_coh1 <- data.table::rbindlist(results_coh1)
+outdf_coh1
+
+df1.sp <- bind_rows(df1.sp, .id = "zone2")
+
+df1.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh1
+
+totaltime_coh1
+
+
+outdf_coh1 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh1
+
+timedf_coh1$id1.t <-  totaltime_coh1$total[match(timedf_coh1$id1, totaltime_coh1$id)]
+timedf_coh1$id2.t <-  totaltime_coh1$total[match(timedf_coh1$id2, totaltime_coh1$id)]
+
+timedf_coh1_info <- timedf_coh1 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 1,]$mouse)
+
+timedf_coh1_fix <- data.frame(timedf_coh1_info)
+
+df <- data.frame(timedf_coh1_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort1 <- data.frame(cbind(assoc,rankpair))
+associationcohort1$assoc <- as.numeric(associationcohort1$assoc)
+associationcohort1$cohort <- 1
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh1 <- result_matrix
+
+
+
+#Cohort 2
+#results_coh2 <- map2(results_coh2, seq_along(results_coh2), ~ mutate(.x, zone = .y))
+
+#Cohort 2 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh2_assoc.RData")
+
+outdf_coh2 <- data.table::rbindlist(results_coh2)
+outdf_coh2
+
+df2.sp <- bind_rows(df2.sp, .id = "zone2")
+
+df2.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh2
+
+totaltime_coh2
+
+
+outdf_coh2 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh2
+
+timedf_coh2$id1.t <-  totaltime_coh2$total[match(timedf_coh2$id1, totaltime_coh2$id)]
+timedf_coh2$id2.t <-  totaltime_coh2$total[match(timedf_coh2$id2, totaltime_coh2$id)]
+
+timedf_coh2_info <- timedf_coh2 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 2,]$mouse)
+
+timedf_coh2_fix <- data.frame(timedf_coh2_info)
+
+df <- data.frame(timedf_coh2_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort2 <- data.frame(cbind(assoc,rankpair))
+associationcohort2$assoc <- as.numeric(associationcohort2$assoc)
+associationcohort2$cohort <- 2
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh2 <- result_matrix
+
+
+
+#Cohort 3
+#results_coh3 <- map2(results_coh3, seq_along(results_coh3), ~ mutate(.x, zone = .y))
+
+#Cohort 3 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh3_assoc.RData")
+
+outdf_coh3 <- data.table::rbindlist(results_coh3)
+outdf_coh3
+
+df3.sp <- bind_rows(df3.sp, .id = "zone2")
+
+df3.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh3
+
+totaltime_coh3
+
+
+outdf_coh3 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh3
+
+timedf_coh3$id1.t <-  totaltime_coh3$total[match(timedf_coh3$id1, totaltime_coh3$id)]
+timedf_coh3$id2.t <-  totaltime_coh3$total[match(timedf_coh3$id2, totaltime_coh3$id)]
+
+timedf_coh3_info <- timedf_coh3 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 3,]$mouse)
+
+timedf_coh3_fix <- data.frame(timedf_coh3_info)
+
+df <- data.frame(timedf_coh3_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort3 <- data.frame(cbind(assoc,rankpair))
+associationcohort3$assoc <- as.numeric(associationcohort3$assoc)
+associationcohort3$cohort <- 3
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh3 <- result_matrix
+
+
+
+#Cohort 4
+#results_coh4 <- map2(results_coh4, seq_along(results_coh4), ~ mutate(.x, zone = .y))
+
+#Cohort 4 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh4_assoc.RData")
+
+outdf_coh4 <- data.table::rbindlist(results_coh4)
+outdf_coh4
+
+df4.sp <- bind_rows(df4.sp, .id = "zone2")
+
+df4.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh4
+
+totaltime_coh4
+
+
+outdf_coh4 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh4
+
+timedf_coh4$id1.t <-  totaltime_coh4$total[match(timedf_coh4$id1, totaltime_coh4$id)]
+timedf_coh4$id2.t <-  totaltime_coh4$total[match(timedf_coh4$id2, totaltime_coh4$id)]
+
+timedf_coh4_info <- timedf_coh4 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 4,]$mouse)
+
+timedf_coh4_fix <- data.frame(timedf_coh4_info)
+
+df <- data.frame(timedf_coh4_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort4 <- data.frame(cbind(assoc,rankpair))
+associationcohort4$assoc <- as.numeric(associationcohort4$assoc)
+associationcohort4$cohort <- 4
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh4 <- result_matrix
+
+
+
+#Cohort 5
+#results_coh5 <- map2(results_coh5, seq_along(results_coh5), ~ mutate(.x, zone = .y))
+
+#Cohort 5 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh5_assoc.RData")
+
+
+outdf_coh5 <- data.table::rbindlist(results_coh5)
+outdf_coh5
+
+df5.sp <- bind_rows(df5.sp, .id = "zone2")
+
+df5.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh5
+
+totaltime_coh5
+
+
+outdf_coh5 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh5
+
+timedf_coh5$id1.t <-  totaltime_coh5$total[match(timedf_coh5$id1, totaltime_coh5$id)]
+timedf_coh5$id2.t <-  totaltime_coh5$total[match(timedf_coh5$id2, totaltime_coh5$id)]
+
+timedf_coh5_info <- timedf_coh5 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 5,]$mouse)
+
+timedf_coh5_fix <- data.frame(timedf_coh5_info)
+
+df <- data.frame(timedf_coh5_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort5 <- data.frame(cbind(assoc,rankpair))
+associationcohort5$assoc <- as.numeric(associationcohort5$assoc)
+associationcohort5$cohort <- 5
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh5 <- result_matrix
+
+
+
+#Cohort 7
+#results_coh7 <- map2(results_coh7, seq_along(results_coh7), ~ mutate(.x, zone = .y))
+
+#Cohort 7 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh7_assoc.RData")
+
+outdf_coh7 <- data.table::rbindlist(results_coh7)
+outdf_coh7
+
+df7.sp <- bind_rows(df7.sp, .id = "zone2")
+
+df7.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh7
+
+totaltime_coh7
+
+
+outdf_coh7 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh7
+
+timedf_coh7$id1.t <-  totaltime_coh7$total[match(timedf_coh7$id1, totaltime_coh7$id)]
+timedf_coh7$id2.t <-  totaltime_coh7$total[match(timedf_coh7$id2, totaltime_coh7$id)]
+
+timedf_coh7_info <- timedf_coh7 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 7,]$mouse)
+
+timedf_coh7_fix <- data.frame(timedf_coh7_info)
+
+df <- data.frame(timedf_coh7_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort7 <- data.frame(cbind(assoc,rankpair))
+associationcohort7$assoc <- as.numeric(associationcohort7$assoc)
+associationcohort7$cohort <- 7
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh7 <- result_matrix
+
+
+
+#Cohort 8
+#results_coh8 <- map2(results_coh8, seq_along(results_coh8), ~ mutate(.x, zone = .y))
+
+#Cohort 8 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh8_assoc.RData")
+
+outdf_coh8 <- data.table::rbindlist(results_coh8)
+outdf_coh8
+
+df8.sp <- bind_rows(df8.sp, .id = "zone2")
+
+df8.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh8
+
+totaltime_coh8
+
+
+outdf_coh8 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh8
+
+timedf_coh8$id1.t <-  totaltime_coh8$total[match(timedf_coh8$id1, totaltime_coh8$id)]
+timedf_coh8$id2.t <-  totaltime_coh8$total[match(timedf_coh8$id2, totaltime_coh8$id)]
+
+timedf_coh8_info <- timedf_coh8 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 8,]$mouse)
+
+timedf_coh8_fix <- data.frame(timedf_coh8_info)
+
+df <- data.frame(timedf_coh8_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort8 <- data.frame(cbind(assoc,rankpair))
+associationcohort8$assoc <- as.numeric(associationcohort8$assoc)
+associationcohort8$cohort <- 8
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh8 <- result_matrix
+
+
+#Cohort 9
+#results_coh9 <- map2(results_coh9, seq_along(results_coh9), ~ mutate(.x, zone = .y))
+
+#Cohort 9 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh9_assoc.RData")
+
+outdf_coh9 <- data.table::rbindlist(results_coh9)
+outdf_coh9
+
+df9.sp <- bind_rows(df9.sp, .id = "zone2")
+
+df9.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh9
+
+totaltime_coh9
+
+
+outdf_coh9 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh9
+
+timedf_coh9$id1.t <-  totaltime_coh9$total[match(timedf_coh9$id1, totaltime_coh9$id)]
+timedf_coh9$id2.t <-  totaltime_coh9$total[match(timedf_coh9$id2, totaltime_coh9$id)]
+
+timedf_coh9_info <- timedf_coh9 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 9,]$mouse)
+
+timedf_coh9_fix <- data.frame(timedf_coh9_info)
+
+df <- data.frame(timedf_coh9_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort9 <- data.frame(cbind(assoc,rankpair))
+associationcohort9$assoc <- as.numeric(associationcohort9$assoc)
+associationcohort9$cohort <- 9
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh9 <- result_matrix
+
+
+
+#Cohort 10
+#results_coh10 <- map2(results_coh10, seq_along(results_coh10), ~ mutate(.x, zone = .y))
+
+#Cohort 10 - if reading in data
+load("C:/Users/basso/Desktop/stable_rfid/results_coh10_assoc.RData")
+
+outdf_coh10 <- data.table::rbindlist(results_coh10)
+outdf_coh10
+
+df10.sp <- bind_rows(df10.sp, .id = "zone2")
+
+df10.sp %>% 
+  group_by(id) %>%
+  mutate(time = end-start) %>%
+  summarize(total = sum(time)) -> totaltime_coh10
+
+totaltime_coh10
+
+
+outdf_coh10 %>%
+  group_by(id1,id2) %>%
+  summarize(total_t = sum(total_overlap)) -> timedf_coh10
+
+timedf_coh10$id1.t <-  totaltime_coh10$total[match(timedf_coh10$id1, totaltime_coh10$id)]
+timedf_coh10$id2.t <-  totaltime_coh10$total[match(timedf_coh10$id2, totaltime_coh10$id)]
+
+timedf_coh10_info <- timedf_coh10 %>% 
+  mutate(id1_prop = total_t/id1.t,
+         id2_prop = total_t/id2.t
+  )
+
+ordering <- as.numeric(followranks[followranks$cohort == 10,]$mouse)
+
+timedf_coh10_fix <- data.frame(timedf_coh10_info)
+
+df <- data.frame(timedf_coh10_fix)
+
+# Check the dataframe structure
+str(df)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Initialize the matrix with zeros
+matrix_size <- length(ids)
+result_matrix <- matrix(0, nrow = matrix_size, ncol = matrix_size)
+rownames(result_matrix) <- ids
+colnames(result_matrix) <- ids
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df)) {
+  id1 <- df$id1[i]
+  id2 <- df$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+
+alphabeta <-      result_matrix[1,2]
+alphagamma <-     result_matrix[1,3]
+alphadelta <-     result_matrix[1,4]
+alphaepsilon <-   result_matrix[1,5]
+alphazeta <-      result_matrix[1,6]
+
+betagamma <-      result_matrix[2,3]
+betadelta <-      result_matrix[2,4]
+betaepsilon <-    result_matrix[2,5]
+betazeta <-       result_matrix[2,6]
+
+gammadelta <-     result_matrix[3,4]
+gammaepsilon <-   result_matrix[3,5]
+gammazeta <-      result_matrix[3,6]
+
+deltaepsilon <-   result_matrix[4,5]
+deltazeta <-      result_matrix[4,6]
+
+epsilonzeta <-    result_matrix[5,6]
+
+assoc <- c(alphabeta,
+alphagamma,
+alphadelta,
+alphaepsilon,
+alphazeta,
+betagamma,
+betadelta,
+betaepsilon,
+betazeta,
+gammadelta,
+gammaepsilon,
+gammazeta,
+deltaepsilon,
+deltazeta,
+epsilonzeta)
+
+rankpair <- c("alpha-beta",
+"alpha-gamma",
+"alpha-delta",
+"alpha-epsilon",
+"alpha-zeta",
+"beta-gamma",
+"beta-delta",
+"beta-epsilon",
+"beta-zeta",
+"gamma-delta",
+"gamma-epsilon",
+"gamma-zeta",
+"delta-epsilon",
+"delta-zeta",
+"epsilon-zeta")
+
+associationcohort10 <- data.frame(cbind(assoc,rankpair))
+associationcohort10$assoc <- as.numeric(associationcohort10$assoc)
+associationcohort10$cohort <- 10
+
+df2 <- df
+df2$id1 <- df$id2
+df2$id2 <- df$id1
+
+# Check the dataframe structure
+str(df2)
+
+# Define the IDs to be included in the matrix
+ids <- ordering
+
+# Fill the matrix with id1_prop values
+for (i in 1:nrow(df2)) {
+  id1 <- df2$id1[i]
+  id2 <- df2$id2[i]
+  if (id1 %in% ids && id2 %in% ids) {
+    result_matrix[as.character(id1), as.character(id2)] <- df2$id1_prop[i]
+  }
+}
+
+# Print the resulting matrix
+print(result_matrix)
+result_matrix_coh10 <- result_matrix
+
+
+
+
+matrices <- list(result_matrix_coh1, result_matrix_coh2, result_matrix_coh3,
+                 result_matrix_coh4, result_matrix_coh5, result_matrix_coh7,
+                 result_matrix_coh8, result_matrix_coh9, result_matrix_coh10)
+
+#renaming rows and columns
+row_names <- c("alpha", "beta", "gamma", "delta", "epsilon", "zeta")
+col_names <- row_names
+
+for (i in 1:length(matrices)) {
+  rownames(matrices[[i]]) <- row_names
+  colnames(matrices[[i]]) <- col_names
+}
+
+#element-wise average of the matrices
+average_matrix <- Reduce("+", matrices) / length(matrices)
+
+#plotting
+average_matrix
+
+
+m.dat <- reshape2::melt(average_matrix)
+m.dat <- data.frame(m.dat)
+m.dat <- m.dat[complete.cases(m.dat),] #removing NAs
+
+mylevs=NULL
+
+if(is.null(mylevs)) { mylevs = rownames(average_matrix)}
+
+#reorder the levels of the y-axis so plots properly
+m.dat$Var1 <- factor(m.dat$Var1, levels=mylevs)
+m.dat$Var2 <- factor(m.dat$Var2, levels=mylevs)
+#m.dat[m.dat == 0] <- NA
+
+colnames(m.dat) <- c("id1","id2","association_proportion")
+
+lowcolor="white"
+highcolor="red1"
+
+
+#plot
+averageallcohmat<-ggplot(m.dat, aes(id1, fct_rev(id2), fill = association_proportion)) + 
+  geom_tile(colour="black", 
+            size=0.5) + 
+   geom_text(data = subset(m.dat, association_proportion != 0 | id1 != id2), 
+            aes(label = sprintf("%.2f", association_proportion)), color = "black", size = 5) +
+  scale_fill_gradient(low = lowcolor, high = highcolor, space = "Lab", na.value = "white", guide = "colourbar") +
+  xlab("Average Association Proportion Across All Cohorts") + 
+  ylab("") +
+  scale_x_discrete(position = "top")+
+  theme(axis.text.x = element_text(vjust = 1, size = 15),
+        axis.text.y = element_text(hjust = 0.5, size = 15),
+        axis.title.x = element_text(size = 20),
+        panel.grid.major = element_blank(),
+        panel.grid.minor = element_blank(),
+        panel.border = element_rect(fill=NA,color="black", size=0.5, linetype="solid"),
+        axis.line = element_blank(),
+        axis.ticks = element_blank(),
+        panel.background = element_rect(fill="white"),
+        plot.background = element_rect(fill="white"),
+        axis.text = element_text(color="#3C3C3C", size=rel(1.1)),
+        legend.position = "none"        
+  ) + theme(legend.position = "none",
+                          panel.grid.major = element_blank(), plot.title = element_text(size = 20, face = "bold"),
+                          axis.text.x = element_text(size=15),axis.text.y = element_text(size=15),
+                          axis.title.x = element_text(size = 15),axis.title.y = element_text(size = 15))
+
+#cohort and cohort saving of association for stats 
+
+alphabeta <-      c(matrices[[1]][1,2],matrices[[2]][1,2],matrices[[3]][1,2],
+                    matrices[[4]][1,2],matrices[[5]][1,2],matrices[[6]][1,2],
+                    matrices[[7]][1,2],matrices[[8]][1,2],matrices[[9]][1,2])
+alphagamma <-     c(matrices[[1]][1,3],matrices[[2]][1,3],matrices[[3]][1,3],
+                    matrices[[4]][1,3],matrices[[5]][1,3],matrices[[6]][1,3],
+                    matrices[[7]][1,3],matrices[[8]][1,3],matrices[[9]][1,3])
+alphadelta <-     c(matrices[[1]][1,4],matrices[[2]][1,4],matrices[[3]][1,4],
+                    matrices[[4]][1,4],matrices[[5]][1,4],matrices[[6]][1,4],
+                    matrices[[7]][1,4],matrices[[8]][1,4],matrices[[9]][1,4])
+alphaepsilon <-   c(matrices[[1]][1,5],matrices[[2]][1,5],matrices[[3]][1,5],
+                    matrices[[4]][1,5],matrices[[5]][1,5],matrices[[6]][1,5],
+                    matrices[[7]][1,5],matrices[[8]][1,5],matrices[[9]][1,5])
+alphazeta <-      c(matrices[[1]][1,6],matrices[[2]][1,6],matrices[[3]][1,6],
+                    matrices[[4]][1,6],matrices[[5]][1,6],matrices[[6]][1,6],
+                    matrices[[7]][1,6],matrices[[8]][1,6],matrices[[9]][1,6])
+
+betagamma <-      c(matrices[[1]][2,3],matrices[[2]][2,3],matrices[[3]][2,3],
+                    matrices[[4]][2,3],matrices[[5]][2,3],matrices[[6]][2,3],
+                    matrices[[7]][2,3],matrices[[8]][2,3],matrices[[9]][2,3])
+betadelta <-      c(matrices[[1]][2,4],matrices[[2]][2,4],matrices[[3]][2,4],
+                    matrices[[4]][2,4],matrices[[5]][2,4],matrices[[6]][2,4],
+                    matrices[[7]][2,4],matrices[[8]][2,4],matrices[[9]][2,4])
+betaepsilon <-    c(matrices[[1]][2,5],matrices[[2]][2,5],matrices[[3]][2,5],
+                    matrices[[4]][2,5],matrices[[5]][2,5],matrices[[6]][2,5],
+                    matrices[[7]][2,5],matrices[[8]][2,5],matrices[[9]][2,5])
+betazeta <-       c(matrices[[1]][2,6],matrices[[2]][2,6],matrices[[3]][2,6],
+                    matrices[[4]][2,6],matrices[[5]][2,6],matrices[[6]][2,6],
+                    matrices[[7]][2,6],matrices[[8]][2,6],matrices[[9]][2,6])
+
+gammadelta <-     c(matrices[[1]][3,4],matrices[[2]][3,4],matrices[[3]][3,4],
+                    matrices[[4]][3,4],matrices[[5]][3,4],matrices[[6]][3,4],
+                    matrices[[7]][3,4],matrices[[8]][3,4],matrices[[9]][3,4])
+gammaepsilon <-   c(matrices[[1]][3,5],matrices[[2]][3,5],matrices[[3]][3,5],
+                    matrices[[4]][3,5],matrices[[5]][3,5],matrices[[6]][3,5],
+                    matrices[[7]][3,5],matrices[[8]][3,5],matrices[[9]][3,5])
+gammazeta <-      c(matrices[[1]][3,6],matrices[[2]][3,6],matrices[[3]][3,6],
+                    matrices[[4]][3,6],matrices[[5]][3,6],matrices[[6]][3,6],
+                    matrices[[7]][3,6],matrices[[8]][3,6],matrices[[9]][3,6])
+
+deltaepsilon <-   c(matrices[[1]][4,5],matrices[[2]][4,5],matrices[[3]][4,5],
+                    matrices[[4]][4,5],matrices[[5]][4,5],matrices[[6]][4,5],
+                    matrices[[7]][4,5],matrices[[8]][4,5],matrices[[9]][4,5])
+deltazeta <-      c(matrices[[1]][4,6],matrices[[2]][4,6],matrices[[3]][4,6],
+                    matrices[[4]][4,6],matrices[[5]][4,6],matrices[[6]][4,6],
+                    matrices[[7]][4,6],matrices[[8]][4,6],matrices[[9]][4,6])
+
+epsilonzeta <-    c(matrices[[1]][5,6],matrices[[2]][5,6],matrices[[3]][5,6],
+                    matrices[[4]][5,6],matrices[[5]][5,6],matrices[[6]][5,6],
+                    matrices[[7]][5,6],matrices[[8]][5,6],matrices[[9]][5,6])
+
+#alpha associations 
+ab <- data.frame(alphabeta)
+ab$rank <- "beta"
+colnames(ab) <- c("association","rank")
+ag <- data.frame(alphagamma)
+ag$rank <- "gamma"
+colnames(ag) <- c("association","rank")
+ad <- data.frame(alphadelta)
+ad$rank <- "delta"
+colnames(ad) <- c("association","rank")
+ae <- data.frame(alphaepsilon)
+ae$rank <- "epsilon"
+colnames(ae) <- c("association","rank")
+az <- data.frame(alphazeta)
+az$rank <- "zeta"
+colnames(az) <- c("association","rank")
+
+alphaassoc <- rbind(ab,ag,ad,ae,az)
+alphaassoc$facrank <- 0
+alphaassoc$facrank <- ifelse(alphaassoc$rank == "beta", 1, alphaassoc$facrank)
+alphaassoc$facrank <- ifelse(alphaassoc$rank == "gamma", 2, alphaassoc$facrank)
+alphaassoc$facrank <- ifelse(alphaassoc$rank == "delta", 3, alphaassoc$facrank)
+alphaassoc$facrank <- ifelse(alphaassoc$rank == "epsilon", 4, alphaassoc$facrank)
+alphaassoc$facrank <- ifelse(alphaassoc$rank == "zeta", 5, alphaassoc$facrank)
+alphaassoc$facrank <- as.factor(alphaassoc$facrank)
+
+summary(lm(data = alphaassoc, association~facrank))
+summary(lm(data = alphaassoc, association~rank))
+alphaplot <- ggplot(alphaassoc, aes(x = rank, y = association)) + geom_boxjitter() + 
+  theme_bw() + ggtitle("Association Levels with Alpha Mouse All Cohorts") + 
+  xlab("Social Rank") + ylab("Association Rate") +
+  scale_x_discrete(limits = c("alpha", "beta", "gamma", "delta", "epsilon", "zeta")) +
+  theme(legend.position = "none",
+        panel.grid.major = element_blank(), plot.title = element_text(size = 20, face = "bold"),
+        axis.text.x = element_text(size=15),axis.text.y = element_text(size=15),
+        axis.title.x = element_text(size = 15),axis.title.y = element_text(size = 15))
+
+#beta associations 
+ab <- data.frame(alphabeta)
+ab$rank <- "alpha"
+colnames(ab) <- c("association","rank")
+bg <- data.frame(betagamma)
+bg$rank <- "gamma"
+colnames(bg) <- c("association","rank")
+bd <- data.frame(betadelta)
+bd$rank <- "delta"
+colnames(bd) <- c("association","rank")
+be <- data.frame(betaepsilon)
+be$rank <- "epsilon"
+colnames(be) <- c("association","rank")
+bz <- data.frame(betazeta)
+bz$rank <- "zeta"
+colnames(bz) <- c("association","rank")
+
+betaassoc <- rbind(ab,bg,bd,be,bz)
+betaassoc$facrank <- 0
+betaassoc$facrank <- ifelse(betaassoc$rank == "alpha", 1, betaassoc$facrank)
+betaassoc$facrank <- ifelse(betaassoc$rank == "gamma", 2, betaassoc$facrank)
+betaassoc$facrank <- ifelse(betaassoc$rank == "delta", 3, betaassoc$facrank)
+betaassoc$facrank <- ifelse(betaassoc$rank == "epsilon", 4, betaassoc$facrank)
+betaassoc$facrank <- ifelse(betaassoc$rank == "zeta", 5, betaassoc$facrank)
+betaassoc$facrank <- as.factor(betaassoc$facrank)
+
+summary(lm(data = betaassoc, association~facrank))
+summary(lm(data = betaassoc, association~rank))
+betaplot <- ggplot(betaassoc, aes(x = rank, y = association)) + geom_boxjitter() + 
+  theme_bw() + ggtitle("Association Levels with Beta Mouse All Cohorts") + 
+  xlab("Social Rank") + ylab("Association Rate") +
+  scale_x_discrete(limits = c("alpha", "beta", "gamma", "delta", "epsilon", "zeta")) +
+  theme(legend.position = "none",
+        panel.grid.major = element_blank(), plot.title = element_text(size = 20, face = "bold"),
+        axis.text.x = element_text(size=15),axis.text.y = element_text(size=15),
+        axis.title.x = element_text(size = 15),axis.title.y = element_text(size = 15))
+#it appears that all other groups have higher association than alpha-beta
+
+t.test(betaassoc[betaassoc$rank == "alpha",]$association, 
+       betaassoc[betaassoc$rank == "gamma",]$association)
+t.test(betaassoc[betaassoc$rank == "alpha",]$association, 
+       betaassoc[betaassoc$rank == "delta",]$association)
+t.test(betaassoc[betaassoc$rank == "alpha",]$association, 
+       betaassoc[betaassoc$rank == "epsilon",]$association)
+t.test(betaassoc[betaassoc$rank == "alpha",]$association, 
+       betaassoc[betaassoc$rank == "zeta",]$association)
+#all t tests are significant such that alpha association with beta is lower than other groups association with beta 
+
+t.test(betaassoc[betaassoc$rank == "gamma",]$association, 
+       betaassoc[betaassoc$rank == "delta",]$association)
+t.test(betaassoc[betaassoc$rank == "gamma",]$association, 
+       betaassoc[betaassoc$rank == "epsilon",]$association)
+t.test(betaassoc[betaassoc$rank == "gamma",]$association, 
+       betaassoc[betaassoc$rank == "zeta",]$association)
+#no sig differences between gamma and other groups
+
+t.test(betaassoc[betaassoc$rank == "delta",]$association, 
+       betaassoc[betaassoc$rank == "epsilon",]$association)
+t.test(betaassoc[betaassoc$rank == "delta",]$association, 
+       betaassoc[betaassoc$rank == "zeta",]$association)
+#no sig differences between delta and other groups
+
+t.test(betaassoc[betaassoc$rank == "epsilon",]$association, 
+       betaassoc[betaassoc$rank == "zeta",]$association)
+#no sig differences between epsilon and zeta
+
+#gamma associations 
+ag <- data.frame(alphagamma)
+ag$rank <- "alpha"
+colnames(ag) <- c("association","rank")
+bg <- data.frame(betagamma)
+bg$rank <- "beta"
+colnames(bg) <- c("association","rank")
+gd <- data.frame(gammadelta)
+gd$rank <- "delta"
+colnames(gd) <- c("association","rank")
+ge <- data.frame(gammaepsilon)
+ge$rank <- "epsilon"
+colnames(ge) <- c("association","rank")
+gz <- data.frame(gammazeta)
+gz$rank <- "zeta"
+colnames(gz) <- c("association","rank")
+
+gammaassoc <- rbind(ag,bg,gd,ge,gz)
+gammaassoc$facrank <- 0
+gammaassoc$facrank <- ifelse(gammaassoc$rank == "alpha", 1, gammaassoc$facrank)
+gammaassoc$facrank <- ifelse(gammaassoc$rank == "beta", 2, gammaassoc$facrank)
+gammaassoc$facrank <- ifelse(gammaassoc$rank == "delta", 3, gammaassoc$facrank)
+gammaassoc$facrank <- ifelse(gammaassoc$rank == "epsilon", 4, gammaassoc$facrank)
+gammaassoc$facrank <- ifelse(gammaassoc$rank == "zeta", 5, gammaassoc$facrank)
+gammaassoc$facrank <- as.factor(gammaassoc$facrank)
+
+summary(lm(data = gammaassoc, association~facrank))
+summary(lm(data = gammaassoc, association~rank))
+gammaplot <- ggplot(gammaassoc, aes(x = rank, y = association)) + geom_boxjitter() + 
+  theme_bw() + ggtitle("Association Levels with Gamma Mouse All Cohorts") + 
+  xlab("Social Rank") + ylab("Association Rate") +
+  scale_x_discrete(limits = c("alpha", "beta", "gamma", "delta", "epsilon", "zeta")) +
+  theme(legend.position = "none",
+        panel.grid.major = element_blank(), plot.title = element_text(size = 20, face = "bold"),
+        axis.text.x = element_text(size=15),axis.text.y = element_text(size=15),
+        axis.title.x = element_text(size = 15),axis.title.y = element_text(size = 15))
+#it appears that all other groups have higher association than alpha-gamma
+
+t.test(gammaassoc[gammaassoc$rank == "alpha",]$association, 
+       gammaassoc[gammaassoc$rank == "beta",]$association)
+t.test(gammaassoc[gammaassoc$rank == "alpha",]$association, 
+       gammaassoc[gammaassoc$rank == "delta",]$association)
+t.test(gammaassoc[gammaassoc$rank == "alpha",]$association, 
+       gammaassoc[gammaassoc$rank == "epsilon",]$association)
+t.test(gammaassoc[gammaassoc$rank == "alpha",]$association, 
+       gammaassoc[gammaassoc$rank == "zeta",]$association)
+#all t tests are significant such that alpha association with gamma is lower than other groups association with gamma 
+
+t.test(gammaassoc[gammaassoc$rank == "beta",]$association, 
+       gammaassoc[gammaassoc$rank == "delta",]$association)
+t.test(gammaassoc[gammaassoc$rank == "beta",]$association, 
+       gammaassoc[gammaassoc$rank == "epsilon",]$association)
+t.test(gammaassoc[gammaassoc$rank == "beta",]$association, 
+       gammaassoc[gammaassoc$rank == "zeta",]$association)
+#no sig differences between beta and other groups
+
+t.test(gammaassoc[gammaassoc$rank == "delta",]$association, 
+       gammaassoc[gammaassoc$rank == "epsilon",]$association)
+t.test(gammaassoc[gammaassoc$rank == "delta",]$association, 
+       gammaassoc[gammaassoc$rank == "zeta",]$association)
+#no sig differences between delta and other groups
+
+t.test(gammaassoc[gammaassoc$rank == "epsilon",]$association, 
+       gammaassoc[gammaassoc$rank == "zeta",]$association)
+#no sig differences between epsilon and zeta
+
+
+#delta associations 
+ad <- data.frame(alphadelta)
+ad$rank <- "alpha"
+colnames(ad) <- c("association","rank")
+bd <- data.frame(betadelta)
+bd$rank <- "beta"
+colnames(bd) <- c("association","rank")
+gd <- data.frame(gammadelta)
+gd$rank <- "gamma"
+colnames(gd) <- c("association","rank")
+de <- data.frame(deltaepsilon)
+de$rank <- "epsilon"
+colnames(de) <- c("association","rank")
+dz <- data.frame(deltazeta)
+dz$rank <- "zeta"
+colnames(dz) <- c("association","rank")
+
+deltaassoc <- rbind(ad,bd,gd,de,dz)
+deltaassoc$facrank <- 0
+deltaassoc$facrank <- ifelse(deltaassoc$rank == "alpha", 1, deltaassoc$facrank)
+deltaassoc$facrank <- ifelse(deltaassoc$rank == "beta", 2, deltaassoc$facrank)
+deltaassoc$facrank <- ifelse(deltaassoc$rank == "gamma", 3, deltaassoc$facrank)
+deltaassoc$facrank <- ifelse(deltaassoc$rank == "epsilon", 4, deltaassoc$facrank)
+deltaassoc$facrank <- ifelse(deltaassoc$rank == "zeta", 5, deltaassoc$facrank)
+deltaassoc$facrank <- as.factor(deltaassoc$facrank)
+
+summary(lm(data = deltaassoc, association~facrank))
+summary(lm(data = deltaassoc, association~rank))
+deltaplot <- ggplot(deltaassoc, aes(x = rank, y = association)) + geom_boxjitter() + 
+  theme_bw() + ggtitle("Association Levels with Delta Mouse All Cohorts") + 
+  xlab("Social Rank") + ylab("Association Rate") +
+  scale_x_discrete(limits = c("alpha", "beta", "gamma", "delta", "epsilon", "zeta")) +
+  theme(legend.position = "none",
+        panel.grid.major = element_blank(), plot.title = element_text(size = 20, face = "bold"),
+        axis.text.x = element_text(size=15),axis.text.y = element_text(size=15),
+        axis.title.x = element_text(size = 15),axis.title.y = element_text(size = 15))
+#it appears that all other groups have higher association than alpha-delta
+
+t.test(deltaassoc[deltaassoc$rank == "alpha",]$association, 
+       deltaassoc[deltaassoc$rank == "beta",]$association)
+t.test(deltaassoc[deltaassoc$rank == "alpha",]$association, 
+       deltaassoc[deltaassoc$rank == "gamma",]$association)
+t.test(deltaassoc[deltaassoc$rank == "alpha",]$association, 
+       deltaassoc[deltaassoc$rank == "epsilon",]$association)
+t.test(deltaassoc[deltaassoc$rank == "alpha",]$association, 
+       deltaassoc[deltaassoc$rank == "zeta",]$association)
+#all t tests are significant such that alpha association with delta is lower than other groups association with delta 
+
+t.test(deltaassoc[deltaassoc$rank == "beta",]$association, 
+       deltaassoc[deltaassoc$rank == "gamma",]$association)
+t.test(deltaassoc[deltaassoc$rank == "beta",]$association, 
+       deltaassoc[deltaassoc$rank == "epsilon",]$association)
+t.test(deltaassoc[deltaassoc$rank == "beta",]$association, 
+       deltaassoc[deltaassoc$rank == "zeta",]$association)
+#no sig differences between beta and other groups
+
+t.test(deltaassoc[deltaassoc$rank == "gamma",]$association, 
+       deltaassoc[deltaassoc$rank == "epsilon",]$association)
+t.test(deltaassoc[deltaassoc$rank == "gamma",]$association, 
+       deltaassoc[deltaassoc$rank == "zeta",]$association)
+#no sig differences between gamma and other groups
+
+t.test(deltaassoc[deltaassoc$rank == "epsilon",]$association, 
+       deltaassoc[deltaassoc$rank == "zeta",]$association)
+#no sig differences between epsilon and zeta
+
+
+#epsilon associations 
+ae <- data.frame(alphaepsilon)
+ae$rank <- "alpha"
+colnames(ae) <- c("association","rank")
+be <- data.frame(betaepsilon)
+be$rank <- "beta"
+colnames(be) <- c("association","rank")
+ge <- data.frame(gammaepsilon)
+ge$rank <- "gamma"
+colnames(ge) <- c("association","rank")
+de <- data.frame(deltaepsilon)
+de$rank <- "delta"
+colnames(de) <- c("association","rank")
+ez <- data.frame(epsilonzeta)
+ez$rank <- "zeta"
+colnames(ez) <- c("association","rank")
+
+epsilonassoc <- rbind(ae,be,ge,de,ez)
+epsilonassoc$facrank <- 0
+epsilonassoc$facrank <- ifelse(epsilonassoc$rank == "alpha", 1, epsilonassoc$facrank)
+epsilonassoc$facrank <- ifelse(epsilonassoc$rank == "beta", 2, epsilonassoc$facrank)
+epsilonassoc$facrank <- ifelse(epsilonassoc$rank == "gamma", 3, epsilonassoc$facrank)
+epsilonassoc$facrank <- ifelse(epsilonassoc$rank == "delta", 4, epsilonassoc$facrank)
+epsilonassoc$facrank <- ifelse(epsilonassoc$rank == "zeta", 5, epsilonassoc$facrank)
+epsilonassoc$facrank <- as.factor(epsilonassoc$facrank)
+
+summary(lm(data = epsilonassoc, association~facrank))
+summary(lm(data = epsilonassoc, association~rank))
+epsilonplot <- ggplot(epsilonassoc, aes(x = rank, y = association)) + geom_boxjitter() + 
+  theme_bw() + ggtitle("Association Levels with Epsilon Mouse All Cohorts") + 
+  xlab("Social Rank") + ylab("Association Rate") + 
+  scale_x_discrete(limits = c("alpha", "beta", "gamma", "delta", "epsilon", "zeta")) +
+  theme(legend.position = "none",
+        panel.grid.major = element_blank(), plot.title = element_text(size = 20, face = "bold"),
+        axis.text.x = element_text(size=15),axis.text.y = element_text(size=15),
+        axis.title.x = element_text(size = 15),axis.title.y = element_text(size = 15))
+#it appears that all other groups have higher association than alpha-epsilon
+
+t.test(epsilonassoc[epsilonassoc$rank == "alpha",]$association, 
+       epsilonassoc[epsilonassoc$rank == "beta",]$association)
+t.test(epsilonassoc[epsilonassoc$rank == "alpha",]$association, 
+       epsilonassoc[epsilonassoc$rank == "gamma",]$association)
+t.test(epsilonassoc[epsilonassoc$rank == "alpha",]$association, 
+       epsilonassoc[epsilonassoc$rank == "delta",]$association)
+t.test(epsilonassoc[epsilonassoc$rank == "alpha",]$association, 
+       epsilonassoc[epsilonassoc$rank == "zeta",]$association)
+#all t tests are significant such that alpha association with epsilon is lower than other groups association with epsilon 
+
+t.test(epsilonassoc[epsilonassoc$rank == "beta",]$association, 
+       epsilonassoc[epsilonassoc$rank == "gamma",]$association)
+t.test(epsilonassoc[epsilonassoc$rank == "beta",]$association, 
+       epsilonassoc[epsilonassoc$rank == "delta",]$association)
+t.test(epsilonassoc[epsilonassoc$rank == "beta",]$association, 
+       epsilonassoc[epsilonassoc$rank == "zeta",]$association)
+#no sig differences between beta and other groups
+
+t.test(epsilonassoc[epsilonassoc$rank == "gamma",]$association, 
+       epsilonassoc[epsilonassoc$rank == "delta",]$association)
+t.test(epsilonassoc[epsilonassoc$rank == "gamma",]$association, 
+       epsilonassoc[epsilonassoc$rank == "zeta",]$association)
+#no sig differences between gamma and other groups
+
+t.test(epsilonassoc[epsilonassoc$rank == "delta",]$association, 
+       epsilonassoc[epsilonassoc$rank == "zeta",]$association)
+#no sig differences between delta and zeta
+
+
+
+#zeta associations 
+az <- data.frame(alphazeta)
+az$rank <- "alpha"
+colnames(az) <- c("association","rank")
+bz <- data.frame(betazeta)
+bz$rank <- "beta"
+colnames(bz) <- c("association","rank")
+gz <- data.frame(gammazeta)
+gz$rank <- "gamma"
+colnames(gz) <- c("association","rank")
+dz <- data.frame(deltazeta)
+dz$rank <- "delta"
+colnames(dz) <- c("association","rank")
+ez <- data.frame(epsilonzeta)
+ez$rank <- "epsilon"
+colnames(ez) <- c("association","rank")
+
+zetaassoc <- rbind(az,bz,gz,dz,ez)
+zetaassoc$facrank <- 0
+zetaassoc$facrank <- ifelse(zetaassoc$rank == "alpha", 1, zetaassoc$facrank)
+zetaassoc$facrank <- ifelse(zetaassoc$rank == "beta", 2, zetaassoc$facrank)
+zetaassoc$facrank <- ifelse(zetaassoc$rank == "gamma", 3, zetaassoc$facrank)
+zetaassoc$facrank <- ifelse(zetaassoc$rank == "delta", 4, zetaassoc$facrank)
+zetaassoc$facrank <- ifelse(zetaassoc$rank == "epsilon", 5, zetaassoc$facrank)
+zetaassoc$facrank <- as.factor(zetaassoc$facrank)
+
+summary(lm(data = zetaassoc, association~facrank))
+summary(lm(data = zetaassoc, association~rank))
+zetaplot <- ggplot(zetaassoc, aes(x = rank, y = association)) + geom_boxjitter() + 
+  theme_bw() + ggtitle("Association Levels with Zeta Mouse All Cohorts") + 
+  xlab("Social Rank") + ylab("Association Rate") + 
+  scale_x_discrete(limits = c("alpha", "beta", "gamma", "delta", "epsilon", "zeta")) +
+  theme(legend.position = "none",
+        panel.grid.major = element_blank(), plot.title = element_text(size = 20, face = "bold"),
+        axis.text.x = element_text(size=15),axis.text.y = element_text(size=15),
+        axis.title.x = element_text(size = 15),axis.title.y = element_text(size = 15))
+#close to significance in difference from other groups to alpha... but doesn't cross the threshold!
+
+t.test(zetaassoc[zetaassoc$rank == "alpha",]$association, 
+       zetaassoc[zetaassoc$rank == "beta",]$association)
+t.test(zetaassoc[zetaassoc$rank == "alpha",]$association, 
+       zetaassoc[zetaassoc$rank == "gamma",]$association)
+t.test(zetaassoc[zetaassoc$rank == "alpha",]$association, 
+       zetaassoc[zetaassoc$rank == "delta",]$association)
+t.test(zetaassoc[zetaassoc$rank == "alpha",]$association, 
+       zetaassoc[zetaassoc$rank == "epsilon",]$association)
+#all t tests are p < 0.1 such that alpha association with zeta is lower than other groups association but doesn't reach significance
+
+t.test(zetaassoc[zetaassoc$rank == "beta",]$association, 
+       zetaassoc[zetaassoc$rank == "gamma",]$association)
+t.test(zetaassoc[zetaassoc$rank == "beta",]$association, 
+       zetaassoc[zetaassoc$rank == "delta",]$association)
+t.test(zetaassoc[zetaassoc$rank == "beta",]$association, 
+       zetaassoc[zetaassoc$rank == "epsilon",]$association)
+#no sig differences between beta and other groups
+
+t.test(zetaassoc[zetaassoc$rank == "gamma",]$association, 
+       zetaassoc[zetaassoc$rank == "delta",]$association)
+t.test(zetaassoc[zetaassoc$rank == "gamma",]$association, 
+       zetaassoc[zetaassoc$rank == "epsilon",]$association)
+#no sig differences between gamma and other groups
+
+t.test(zetaassoc[zetaassoc$rank == "delta",]$association, 
+       zetaassoc[zetaassoc$rank == "epsilon",]$association)
+#no sig differences between delta and zeta
+
+ggarrange(alphaplot, betaplot, gammaplot, deltaplot, epsilonplot, zetaplot, nrow = 6)
+
+#James's stats
+matrices #list of all matrices
+
+#need to make all 0.00 values NA
+replace_zero_with_na <- function(mat) {
+  mat[mat == 0.0000000] <- NA
+  return(mat)
+}
+
+# Apply the function to all matrices in the list
+matrices_nozeros <- lapply(matrices, replace_zero_with_na)
+
+# get the rowmeans of association indices
+# this is the average per individual
+res.out <- do.call(cbind, lapply(matrices_nozeros, rowMeans,na.rm=T))
+
+# if you just ran one linear model to test if "alpha" was 
+# different to the other individuals across all 9 groups:
+df <- reshape2::melt(res.out)
+library(lme4)
+library(lmerTest)
+mod1 <- lmer(value ~ Var1 + (1 | Var2), data = df)
+summary(mod1)
+obs <- round(coef(summary(mod1))[, "Pr(>|t|)"],3)
+
+# this is the pvalues for each comparison AvB, AvC, etc.
+obs
+
+## Run a permutation analysis to shuffle the identities of the rows/columns
+
+# do 1000 shuffles:
+results <- NULL
+for(i in 1:1000){
+df1 <- df
+df1$Var1 <- reshape2::melt(replicate(9,sample(LETTERS[1:6])))[,3]
+results[[i]]<-round(coef(summary(lmer(value ~ Var1 + (1 | Var2), data = df1)))[, "Pr(>|t|)"],3)
+}
+
+# how many of the shuffles have p-values less than our observed?
+colSums(do.call(rbind,results) <= obs)/1000
+
+
+#now looking to see if "beta" was different than all the other 9 groups
+df <- reshape2::melt(res.out)
+library(lme4)
+library(lmerTest)
+df$Var1 <- relevel(as.factor(df$Var1), ref = "beta")
+mod2 <- lmer(value ~ Var1 + (1 | Var2), data = df)
+summary(mod2)
+obs2 <- round(coef(summary(mod2))[, "Pr(>|t|)"],3)
+
+# this is the pvalues for each comparison AvB, AvC, etc.
+obs2
+
+## Run a permutation analysis to shuffle the identities of the rows/columns
+
+# do 1000 shuffles:
+results2 <- NULL
+for(i in 1:1000){
+df2 <- df
+df2$Var1 <- reshape2::melt(replicate(9,sample(LETTERS[1:6])))[,3]
+results2[[i]]<-round(coef(summary(lmer(value ~ Var1 + (1 | Var2), data = df2)))[, "Pr(>|t|)"],3)
+}
+
+# how many of the shuffles have p-values less than our observed?
+colSums(do.call(rbind,results2) <= obs2)/1000
+
+
+#now looking to see if "gamma" was different than all the other 9 groups
+df <- reshape2::melt(res.out)
+library(lme4)
+library(lmerTest)
+df$Var1 <- relevel(as.factor(df$Var1), ref = "gamma")
+mod3 <- lmer(value ~ Var1 + (1 | Var2), data = df)
+summary(mod3)
+obs3 <- round(coef(summary(mod3))[, "Pr(>|t|)"],3)
+
+# this is the pvalues for each comparison AvB, AvC, etc.
+obs3
+
+## Run a permutation analysis to shuffle the identities of the rows/columns
+
+# do 1000 shuffles:
+results3 <- NULL
+for(i in 1:1000){
+df3 <- df
+df3$Var1 <- reshape2::melt(replicate(9,sample(LETTERS[1:6])))[,3]
+results3[[i]]<-round(coef(summary(lmer(value ~ Var1 + (1 | Var2), data = df3)))[, "Pr(>|t|)"],3)
+}
+
+# how many of the shuffles have p-values less than our observed?
+colSums(do.call(rbind,results3) <= obs3)/1000
+
+
+
+#now looking to see if "delta" was different than all the other 9 groups
+df <- reshape2::melt(res.out)
+library(lme4)
+library(lmerTest)
+df$Var1 <- relevel(as.factor(df$Var1), ref = "delta")
+mod4 <- lmer(value ~ Var1 + (1 | Var2), data = df)
+summary(mod4)
+obs4 <- round(coef(summary(mod4))[, "Pr(>|t|)"],3)
+
+# this is the pvalues for each comparison AvB, AvC, etc.
+obs4
+
+## Run a permutation analysis to shuffle the identities of the rows/columns
+
+# do 1000 shuffles:
+results4 <- NULL
+for(i in 1:1000){
+df4 <- df
+df4$Var1 <- reshape2::melt(replicate(9,sample(LETTERS[1:6])))[,3]
+results4[[i]]<-round(coef(summary(lmer(value ~ Var1 + (1 | Var2), data = df4)))[, "Pr(>|t|)"],3)
+}
+
+# how many of the shuffles have p-values less than our observed?
+colSums(do.call(rbind,results4) <= obs4)/1000
+
+
+
+#now looking to see if "epsilon" was different than all the other 9 groups
+df <- reshape2::melt(res.out)
+library(lme4)
+library(lmerTest)
+df$Var1 <- relevel(as.factor(df$Var1), ref = "epsilon")
+mod5 <- lmer(value ~ Var1 + (1 | Var2), data = df)
+summary(mod5)
+obs5 <- round(coef(summary(mod5))[, "Pr(>|t|)"],3)
+
+# this is the pvalues for each comparison AvB, AvC, etc.
+obs5
+
+## Run a permutation analysis to shuffle the identities of the rows/columns
+
+# do 1000 shuffles:
+results5 <- NULL
+for(i in 1:1000){
+df5 <- df
+df5$Var1 <- reshape2::melt(replicate(9,sample(LETTERS[1:6])))[,3]
+results5[[i]]<-round(coef(summary(lmer(value ~ Var1 + (1 | Var2), data = df5)))[, "Pr(>|t|)"],3)
+}
+
+# how many of the shuffles have p-values less than our observed?
+colSums(do.call(rbind,results5) <= obs5)/1000
+
+
+
+#now looking to see if "epsilon" was different than all the other 9 groups
+df <- reshape2::melt(res.out)
+library(lme4)
+library(lmerTest)
+df$Var1 <- relevel(as.factor(df$Var1), ref = "zeta")
+mod6 <- lmer(value ~ Var1 + (1 | Var2), data = df)
+summary(mod6)
+obs6 <- round(coef(summary(mod6))[, "Pr(>|t|)"],3)
+
+# this is the pvalues for each comparison AvB, AvC, etc.
+obs6
+
+## Run a permutation analysis to shuffle the identities of the rows/columns
+
+# do 1000 shuffles:
+results6 <- NULL
+for(i in 1:1000){
+df6 <- df
+df6$Var1 <- reshape2::melt(replicate(9,sample(LETTERS[1:6])))[,3]
+results6[[i]]<-round(coef(summary(lmer(value ~ Var1 + (1 | Var2), data = df6)))[, "Pr(>|t|)"],3)
+}
+
+# how many of the shuffles have p-values less than our observed?
+colSums(do.call(rbind,results6) <= obs6)/1000
+
+
+```
